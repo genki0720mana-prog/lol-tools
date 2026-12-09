@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>LoL 試合結果レコーダー 公開版</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #edf0f5;
+        --surface: #ffffff;
+        --surface-alt: #f4f6fa;
+        --text: #101a2e;
+        --dim: #5b6b84;
+        --border: #d3dbe7;
+        --accent: #a97e22;
+        --on-accent: #ffffff;
+        --gold: #a97e22;
+        --blue-team: #2273b8;
+        --red-team: #c93a30;
+        --blue-bg: #e3eefb;
+        --red-bg: #fbe7e4;
+        --danger-bg: #fbe7e4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1220;
+          --surface: #131c30;
+          --surface-alt: #0e1626;
+          --text: #e8eef7;
+          --dim: #8fa3bf;
+          --border: #26334d;
+          --accent: #c89b3c;
+          --on-accent: #0b1220;
+          --gold: #c89b3c;
+          --blue-team: #5db1f5;
+          --red-team: #f2766a;
+          --blue-bg: #16283f;
+          --red-bg: #331d22;
+          --danger-bg: #331d22;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Noto Sans JP", system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      .condensed { font-family: "Barlow Condensed", "Noto Sans JP", sans-serif; letter-spacing: 0.02em; }
+      main { max-width: 880px; margin: 0 auto; padding: 16px 16px 48px; }
+      button { font: inherit; cursor: pointer; background: none; border: none; color: inherit; }
+      input, select { font: inherit; color: var(--text); }
+      img { max-width: 100%; }
+
+      /* ---------- top controls ---------- */
+      .topbar { display: flex; align-items: stretch; gap: 8px; }
+      .tabs {
+        flex: 1; display: flex; overflow: hidden;
+        border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+      }
+      .tabs button {
+        flex: 1; padding: 8px 12px; font-size: 14px; font-weight: 500; color: var(--dim);
+      }
+      .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+      .btn-record {
+        border-radius: 10px; padding: 8px 16px; font-size: 14px; font-weight: 700;
+        background: var(--accent); color: var(--on-accent); white-space: nowrap;
+      }
+      .session-note { margin: 10px 2px 0; font-size: 12px; color: var(--dim); }
+
+      /* ---------- generic ---------- */
+      .card {
+        border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+      }
+      .btn-ghost {
+        border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+        padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--text);
+        display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem;
+      }
+      .btn-ghost.danger { color: var(--red-team); }
+      .btn-danger-solid {
+        border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+        background: var(--red-team); color: #fff; min-height: 2.25rem;
+      }
+      .empty { padding: 56px 16px; text-align: center; }
+      .empty p { color: var(--dim); font-size: 14px; margin: 0; }
+      .btn-primary {
+        margin-top: 16px; border-radius: 10px; padding: 10px 20px; font-size: 14px; font-weight: 700;
+        background: var(--accent); color: var(--on-accent);
+      }
+      .hidden { display: none !important; }
+
+      /* ---------- history ---------- */
+      .export-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+      .match-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+      .match-item { overflow: hidden; }
+      .match-head { display: block; width: 100%; text-align: left; padding: 12px 16px; min-height: 0; }
+      .match-head-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .match-date { font-size: 14px; font-weight: 500; }
+      .match-winner { font-size: 19px; font-weight: 700; }
+      .match-meta { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--dim); }
+      .match-meta .detail-toggle { margin-left: auto; }
+      .match-memo { margin: 4px 0 0; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .match-detail { border-top: 1px solid var(--border); padding: 16px; }
+      .match-actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .confirm-text { font-size: 12px; font-weight: 700; color: var(--red-team); }
+
+      /* ---------- scoreboard ---------- */
+      .team-block + .team-block { margin-top: 20px; }
+      .team-head {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+        border-bottom: 2px solid; padding: 0 4px 4px;
+      }
+      .team-head h3 { margin: 0; font-size: 21px; font-weight: 700; }
+      .team-head .totals { display: flex; align-items: baseline; gap: 8px; }
+      .team-head .totals .kda { font-size: 18px; }
+      .team-head .totals .result { font-size: 16px; font-weight: 700; }
+      .player-list { list-style: none; margin: 0; padding: 0; }
+      .player-list li { padding: 8px 4px; border-bottom: 1px solid var(--border); }
+      .player-list li:last-child { border-bottom: none; }
+      .pl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .pl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+      .pl-name .champ { font-weight: 700; }
+      .pl-name .summ { font-size: 13px; color: var(--dim); }
+      .pl-kda { flex-shrink: 0; font-size: 18px; margin: 0; }
+      .pl-kda .ratio { margin-left: 6px; font-size: 13px; color: var(--dim); font-family: "Noto Sans JP", sans-serif; }
+      .pl-sub { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--dim); }
+      .dmg-bar { margin-top: 4px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+      .dmg-bar > div { height: 100%; border-radius: 2px; }
+      .shot-img { margin-top: 16px; width: 100%; border: 1px solid var(--border); border-radius: 10px; display: block; }
+
+      /* ---------- stats ---------- */
+      .stats-wrap { display: flex; flex-direction: column; gap: 20px; margin-top: 16px; }
+      .stat-card { padding: 16px; }
+      .stat-total { display: flex; align-items: baseline; justify-content: space-between; }
+      .stat-total .label { font-size: 14px; color: var(--dim); }
+      .stat-total .num { font-size: 32px; font-weight: 700; line-height: 1; }
+      .winrow { margin-top: 10px; }
+      .winrow .row-top { display: flex; justify-content: space-between; font-size: 14px; }
+      .winrow .bar { margin-top: 4px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+      .winrow .bar > div { height: 100%; border-radius: 3px; }
+      .stats-wrap h2 { font-size: 21px; font-weight: 700; margin: 0 0 8px; }
+      .agg-list { list-style: none; margin: 0; padding: 0 12px; }
+      .agg-list li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+      .agg-list li:last-child { border-bottom: none; }
+      .agg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .agg-top .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+      .agg-top .fig { flex-shrink: 0; font-size: 18px; }
+      .agg-sub { font-size: 12px; color: var(--dim); margin: 0; }
+
+      /* ---------- form ---------- */
+      .back-link { color: var(--accent); font-size: 14px; font-weight: 500; padding: 4px 0; min-height: 0; }
+      .form-title { font-size: 29px; font-weight: 700; margin: 4px 0 16px; }
+      .form-card { padding: 12px; }
+      .form-card + .form-card { margin-top: 16px; }
+      .form-card .card-title { font-size: 14px; font-weight: 700; margin: 0; }
+      .form-card .card-desc { font-size: 12px; color: var(--dim); margin: 2px 0 0; }
+      .file-pick {
+        margin-top: 10px; display: flex; align-items: center; justify-content: center;
+        border: 1.5px dashed var(--accent); color: var(--accent); border-radius: 10px;
+        padding: 12px 16px; font-size: 14px; font-weight: 500; cursor: pointer; min-height: 3rem;
+        text-align: center;
+      }
+      .file-pick.subtle { border-color: var(--border); color: var(--dim); }
+      .file-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .field { display: block; }
+      .field > span { display: block; font-size: 11px; color: var(--dim); margin-bottom: 2px; }
+      .input {
+        width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+        padding: 6px 8px; font-size: 14px;
+      }
+      .num-input {
+        width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+        padding: 6px 4px; font-size: 16px; text-align: center;
+      }
+      .dur-row { display: flex; align-items: center; gap: 4px; }
+      .dur-row .sep { color: var(--dim); }
+      .winner-toggle { display: flex; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
+      .winner-toggle button { flex: 1; padding: 6px 8px; font-size: 14px; font-weight: 500; color: var(--dim); }
+      .winner-toggle button.on-blue { background: var(--blue-team); color: #fff; font-weight: 700; }
+      .winner-toggle button.on-red { background: var(--red-team); color: #fff; font-weight: 700; }
+      fieldset.team-edit { border: none; margin: 20px 0 0; padding: 0; }
+      fieldset.team-edit legend { font-size: 19px; font-weight: 700; padding: 0; margin-bottom: 8px; }
+      .player-editors { display: flex; flex-direction: column; gap: 8px; }
+      @media (min-width: 760px) {
+        .player-editors { display: grid; grid-template-columns: 1fr 1fr; }
+      }
+      .player-editor { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-alt); padding: 12px; }
+      .pe-nums5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+      .pe-nums2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+      .form-error { margin: 16px 0 0; font-size: 14px; color: var(--red-team); }
+      .form-actions { margin-top: 16px; display: flex; gap: 8px; }
+      .form-actions .btn-cancel {
+        flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px;
+        font-size: 14px; font-weight: 500;
+      }
+      .form-actions .btn-submit {
+        flex: 1; border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 700;
+        background: var(--accent); color: var(--on-accent);
+      }
+      .carry-row { margin-top: 10px; }
+
+      /* ---------- app mode switch ---------- */
+      .mode-switch {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;
+      }
+      .mode-switch button {
+        border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+        padding: 10px 12px; text-align: left; min-height: 3.5rem;
+      }
+      .mode-switch button .m-title { display: block; font-size: 15px; font-weight: 900; color: var(--text); }
+      .mode-switch button .m-sub { display: block; font-size: 11px; color: var(--dim); margin-top: 1px; }
+      .mode-switch button[aria-pressed="true"] {
+        border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+        background: var(--surface-alt);
+      }
+      .mode-switch button[aria-pressed="true"] .m-title { color: var(--accent); }
+
+      /* ---------- overlay (ANVILCAST-style) ---------- */
+      .ov-scenes { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+      .ov-scenes::-webkit-scrollbar { display: none; }
+      .ov-scenes button {
+        flex-shrink: 0; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700;
+        border: 1px solid var(--border); background: var(--surface); color: var(--dim);
+      }
+      .ov-scenes button[aria-selected="true"] { background: #c8aa6e; border-color: #c8aa6e; color: #0a0e17; }
+      .ov-scene-note { font-size: 11px; color: var(--dim); margin: 2px 0 12px; }
+      .ov-stage {
+        position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden;
+        border-radius: 12px; border: 1px solid #26314d; background: #070a12; color: #edebe6;
+        font-family: "Noto Sans JP", sans-serif;
+      }
+      .ov-stage::before {
+        content: ""; position: absolute; inset: 0; opacity: .35; pointer-events: none;
+        background: radial-gradient(circle at 20% 20%, #16213d 0, transparent 45%), radial-gradient(circle at 85% 80%, #2a1218 0, transparent 45%);
+      }
+      .ov-stage-inner { position: relative; display: flex; flex-direction: column; height: 100%; }
+      .ov-topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        border-bottom: 2px solid rgba(200,170,110,.7); background: rgba(0,0,0,.6); padding: 1.2% 3%;
+      }
+      .ov-topbar .tname { font-weight: 900; letter-spacing: .12em; font-size: clamp(9px, 1.8vw, 18px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ov-topbar .tmeta { display: flex; gap: 8px; align-items: center; flex-shrink: 0; font-size: clamp(8px, 1.3vw, 13px); font-weight: 700; color: #c8aa6e; }
+      .ov-topbar .fmt { border: 1px solid rgba(200,170,110,.5); border-radius: 4px; padding: 1px 6px; }
+      .ov-topbar .patch { color: #94a3b8; }
+      .ov-phase { text-align: center; padding: 1% 0 0; }
+      .ov-phase span { background: #c8aa6e; color: #000; font-weight: 900; letter-spacing: .2em; font-size: clamp(8px, 1.4vw, 14px); padding: 2px 10px; border-radius: 3px; }
+      .ov-pb-cols { display: flex; flex: 1; gap: 2%; padding: 1.5% 2% 0; min-height: 0; }
+      .ov-pb-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+      .ov-pb-team { display: flex; align-items: center; gap: 8px; padding: 0 2%; margin-bottom: 1.2%; }
+      .ov-pb-team .swatch { width: 6px; height: 1.2em; flex-shrink: 0; }
+      .ov-pb-team .nm { font-weight: 900; font-size: clamp(10px, 2.1vw, 22px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ov-pb-team .tg { font-weight: 700; font-size: clamp(8px, 1.3vw, 13px); }
+      .ov-pick-row {
+        display: flex; align-items: center; gap: 3%; border: 1px solid rgba(255,255,255,.1);
+        background: rgba(255,255,255,.04); padding: 0 3%; margin: 0 2% 1.2%;
+        flex: 1 1 0; min-height: 0; overflow: hidden;
+      }
+      .ov-pick-row:last-child { margin-bottom: 0; }
+      .ov-pick-row .role { width: 3.2em; flex-shrink: 0; font-size: clamp(7px, 1.1vw, 11px); font-weight: 900; letter-spacing: .12em; color: #94a3b8; }
+      .ov-pick-row .ini {
+        width: 1.9em; height: 1.9em; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+        border-radius: 3px; font-weight: 900; color: #fff; font-size: clamp(9px, 1.5vw, 16px);
+      }
+      .ov-pick-row .champ { flex: 1; min-width: 0; font-weight: 700; font-size: clamp(9px, 1.7vw, 18px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ov-pick-row .player { font-size: clamp(7px, 1.2vw, 12px); color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ov-bans { display: grid; grid-template-columns: 1fr 1fr; gap: 2%; padding: 1% 3% 2%; }
+      .ov-ban-row { display: flex; align-items: center; gap: 1.5%; }
+      .ov-ban-row.rev { flex-direction: row-reverse; }
+      .ov-ban-row .ban-label { font-size: clamp(7px, 1.1vw, 11px); font-weight: 900; letter-spacing: .1em; flex-shrink: 0; }
+      .ov-ban-row .ban {
+        flex: 1; min-width: 0; text-align: center; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.5);
+        padding: 4px 2px; font-size: clamp(6px, 1.1vw, 11px); font-weight: 700; color: #cbd5e1;
+        text-decoration: line-through; text-decoration-color: rgba(248,113,113,.7);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .ov-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 5%; text-align: center; min-height: 0; }
+      .ov-scorebar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4%; }
+      .ov-sb-title { font-size: clamp(8px, 1.4vw, 14px); font-weight: 700; letter-spacing: .3em; color: #c8aa6e; margin: 0 0 3%; text-align: center; }
+      .ov-sb-bar {
+        display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 3%;
+        border-top: 2px solid rgba(200,170,110,.6); border-bottom: 2px solid rgba(200,170,110,.6);
+        background: rgba(0,0,0,.7); padding: 2.5% 3%;
+      }
+      .ov-sb-side { display: flex; align-items: center; gap: .6em; min-width: 0; font-size: clamp(9px, 1.6vw, 16px); }
+      .ov-sb-side.rev { flex-direction: row-reverse; text-align: right; }
+      .ov-sb-tag { width: 2.2em; height: 2.2em; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; font-size: .95em; }
+      .ov-sb-name { display: block; font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ov-sb-sub { display: block; font-size: .72em; color: #94a3b8; white-space: nowrap; }
+      .ov-sb-score { font-weight: 900; font-size: 1.8em; line-height: 1; }
+      .ov-sb-mid { flex-shrink: 0; text-align: center; }
+      .ov-sb-time { font-weight: 900; font-size: clamp(12px, 2.3vw, 26px); font-variant-numeric: tabular-nums; }
+      .ov-sb-kills { font-size: clamp(7px, 1.1vw, 11px); font-weight: 700; letter-spacing: .12em; color: #94a3b8; }
+      .ov-sb-note { margin: 3% 0 0; font-size: clamp(7px, 1.2vw, 12px); color: #64748b; text-align: center; }
+      .ov-victory { font-size: clamp(9px, 1.6vw, 16px); font-weight: 900; letter-spacing: .35em; color: #c8aa6e; margin: 1% 0 0; }
+      .ov-winner-name { font-weight: 900; line-height: 1.05; font-size: clamp(18px, 4.6vw, 52px); margin: 1% 0 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ov-result-score { font-weight: 900; font-size: clamp(14px, 3.2vw, 36px); font-variant-numeric: tabular-nums; margin: 2% 0 0; }
+      .ov-result-score .dash { color: #64748b; }
+      .ov-result-sub { font-size: clamp(8px, 1.4vw, 14px); color: #94a3b8; margin: 0; }
+      .ov-mvp {
+        margin-top: 3%; display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(200,170,110,.6);
+        background: rgba(0,0,0,.6); border-radius: 999px; padding: 6px 16px; font-weight: 700; font-size: clamp(9px, 1.7vw, 18px);
+      }
+      .ov-result-note { margin-top: 2%; max-width: 80%; font-size: clamp(8px, 1.4vw, 14px); color: #cbd5e1; }
+      .ov-break-title { font-weight: 900; line-height: 1.25; font-size: clamp(18px, 4.6vw, 54px); margin: 2% 0 0; }
+      .ov-break-msg { font-size: clamp(9px, 1.7vw, 18px); color: #cbd5e1; margin: 1% 0 0; }
+      .ov-timer-box {
+        margin-top: 4%; display: inline-flex; align-items: center; gap: 10px;
+        border: 1px solid rgba(200,170,110,.5); background: rgba(0,0,0,.6); padding: 8px 22px;
+        font-weight: 900; font-size: clamp(16px, 3.6vw, 42px); font-variant-numeric: tabular-nums; letter-spacing: .08em;
+      }
+      .ov-next { margin-top: 3%; font-size: clamp(9px, 1.6vw, 17px); font-weight: 700; color: #e2e8f0; }
+      .ov-break-tname { margin-top: 1%; font-size: clamp(7px, 1.2vw, 12px); letter-spacing: .25em; color: #64748b; }
+      .ov-bracket-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2%; padding: 2% 3%; flex: 1; min-height: 0; }
+      .ov-bracket-col { display: flex; flex-direction: column; min-width: 0; }
+      .ov-bracket-col .col-title { text-align: center; font-size: clamp(8px, 1.4vw, 14px); font-weight: 900; letter-spacing: .25em; color: #c8aa6e; margin: 0 0 4%; }
+      .ov-bracket-col .col-body { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 4%; }
+      .ov-bmatch { border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.6); }
+      .ov-bmatch.live { border-color: #f87171; }
+      .ov-brow { display: flex; align-items: center; justify-content: space-between; padding: 4% 6%; font-size: clamp(7px, 1.3vw, 13px); color: #cbd5e1; }
+      .ov-brow.win { background: rgba(200,170,110,.15); font-weight: 900; color: #fff; }
+      .ov-brow .bn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ov-brow .bs { font-size: 1.25em; font-variant-numeric: tabular-nums; flex-shrink: 0; margin-left: 6px; }
+      .ov-bdiv { height: 1px; background: rgba(255,255,255,.1); }
+      .ov-live-tag { background: rgba(239,68,68,.2); text-align: center; font-size: clamp(6px, 1vw, 10px); font-weight: 900; letter-spacing: .15em; color: #fca5a5; padding: 2px 0; }
+      .ov-icon { display: inline-block; vertical-align: middle; }
+      .ov-section { margin-top: 16px; padding: 16px; }
+      .ov-section h2 { font-size: 16px; font-weight: 900; margin: 0 0 4px; }
+      .ov-section .sec-desc { font-size: 12px; color: var(--dim); margin: 0 0 8px; }
+      .ov-team-box { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-alt); padding: 12px; }
+      .ov-team-box .tb-title { font-size: 14px; font-weight: 900; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+      .ov-team-box .tb-title .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+      .ov-stepper { display: flex; align-items: center; gap: 4px; }
+      .ov-stepper button {
+        width: 2.25rem; height: 2.25rem; flex-shrink: 0; border: 1px solid var(--border); border-radius: 8px;
+        background: var(--surface); font-size: 16px; font-weight: 700; line-height: 1;
+      }
+      .ov-stepper input { text-align: center; }
+      .winner3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+      .winner3 button { border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt); padding: 10px 8px; font-size: 14px; font-weight: 700; color: var(--text); }
+      .winner3 button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+      .ov-guide { font-size: 14px; line-height: 1.7; color: var(--text); padding-left: 20px; margin: 8px 0 0; }
+      .ov-guide li { margin-bottom: 4px; }
+      .ov-bracket-edit { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-alt); padding: 12px; margin-top: 10px; }
+      .ov-bracket-edit .be-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+      .ov-bracket-edit .be-head .round { font-size: 14px; font-weight: 900; }
+      .ov-bracket-edit select { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 4px 8px; }
+      .timer-btns { display: flex; gap: 8px; }
+      .timer-btns .btn-main {
+        flex: 1; border-radius: 8px; padding: 8px 10px; font-size: 14px; font-weight: 700;
+        background: var(--accent); color: var(--on-accent);
+      }
+      .timer-btns .btn-sub {
+        flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+        font-size: 14px; font-weight: 700; background: var(--surface);
+      }
+      @media (max-width: 480px) {
+        .pe-nums5 { grid-template-columns: repeat(3, 1fr); }
+        .topbar { flex-wrap: wrap; }
+        .btn-record { flex: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+    <datalist id="champions"></datalist>
+
+    <script>
+      "use strict";
+      /* ============================================================
+         LoL 試合結果レコーダー 公開版
+         記録はこのタブを開いている間だけメモリに保持されます。
+         ============================================================ */
+
+      var CHAMPIONS = [
+        "アーリ","アーゴット","アカリ","アジール","アッシュ","アニー","アニビア","アフェリオス","アムム","アンベッサ",
+        "イラオイ","イバーン","ウーコン","エイトロックス","エコー","エズリアル","エリス","オラフ","オリアナ",
+        "オーロラ","オーン","カイサ","カサディン","カタリナ","カミール","カリスタ","カルマ","カ・サンテ","ガリオ",
+        "ガレン","グラガス","グレイブス","ケイトリン","ケイン","ケネン","コグマウ","コーキ","サイオン","サイラス",
+        "ザイラ","ザック","シェン","シヴィア","シヴァーナ","ジグス","ジャーヴァンⅣ","ジャックス","シンジド","シン・ジャオ",
+        "ジリアン","ジン","ジンクス","スウェイン","スカーナー","スレッシュ","セジュアニ","セト","セナ","ゼド",
+        "ゼリ","ゾーイ","ソナ","ソラカ","タム・ケンチ","タリック","タロン","ダイアナ","ダリウス","チョガス",
+        "ティーモ","トゥイッチ","トランドル","トリスターナ","トリンダメア","ナル","ナサス","ナミ","ナー","ニーラ",
+        "ヌヌ＆ウィルンプ","ネコ","ノーチラス","ノクターン","ハイマーディンガー","バード","パイク","パンテオン","ビクター","フィオラ",
+        "フィズ","フィドルスティックス","ブライアー","ブラウム","ブランド","ブリッツクランク","ヘカリム","ベルヴェス","ボリベア","ポッピー",
+        "マオカイ","マルザハール","マルファイト","ミス・フォーチュン","ミリオ","メル","モルガナ","モルデカイザー","ヤスオ","ユーミ",
+        "ヨネ","ヨリック","ライズ","ラカン","ラックス","ラムス","リー・シン","リヴェン","リサンドラ","リリア",
+        "ルシアン","ルブラン","ルル","ルネクトン","レオナ","レクサイ","レナータ・グラスク","レル","レンガー","ワーウィック",
+        "ヴァイ","ヴァルス","ヴェイン","ヴェックス","ヴェルコズ","ヴラジーミル","キンドレッド","キヤナ","クイン",
+        "クレッド","ケイル","サミーラ","シンドラ","タリア","ニダリー","セラフィーン","グウェン",
+        "ヴィエゴ","スモルダー","ユナラ","ザーヘン"
+      ];
+      document.getElementById("champions").innerHTML =
+        CHAMPIONS.map(function (c) { return '<option value="' + c + '"></option>'; }).join("");
+
+      /* ---------------- state (in-memory only) ---------------- */
+      var state = {
+        mode: "recorder",     // recorder | overlay
+        matches: [],          // newest first
+        nextId: 1,
+        view: "history",      // history | stats | form
+        expandedId: null,
+        showShotId: null,
+        confirmDeleteId: null,
+        editingId: null,      // null = new record
+        draft: null,
+        formError: null
+      };
+
+      /* ---------------- helpers ---------------- */
+      function pad2(n) { return String(n).padStart(2, "0"); }
+      function esc(v) {
+        return String(v == null ? "" : v)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function fmtNum(n) { return n == null ? "—" : Number(n).toLocaleString("ja-JP"); }
+      function fmtDateTime(iso) {
+        var d = new Date(iso);
+        return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate() + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      }
+      function fmtDuration(sec) {
+        if (sec == null) return "—";
+        return Math.floor(sec / 60) + ":" + pad2(sec % 60);
+      }
+      function kdaRatio(k, d, a) {
+        if (d === 0) return "Perfect";
+        return ((k + a) / d).toFixed(2);
+      }
+      function toLocalInputValue(d) {
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      }
+      function downloadBlob(blob, filename) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      /* ---------------- export (CSV / Excel / JSON) ---------------- */
+      function exportRows(matches) {
+        var header = ["試合ID","試合日時","勝者","試合時間(秒)","パッチ","メモ","チーム","サモナー名","チャンピオン","キル","デス","アシスト","KDA","CS","ゴールド","ダメージ","ビジョンスコア"];
+        var rows = [header];
+        matches.forEach(function (m) {
+          m.players.forEach(function (p) {
+            rows.push([
+              String(m.id), fmtDateTime(m.playedAt), m.winner === "blue" ? "ブルー" : "レッド",
+              m.durationSec == null ? "" : String(m.durationSec), m.patch || "", m.memo || "",
+              p.team === "blue" ? "ブルー" : "レッド", p.summonerName, p.champion,
+              String(p.kills), String(p.deaths), String(p.assists),
+              kdaRatio(p.kills, p.deaths, p.assists), String(p.cs), String(p.gold),
+              p.damage == null ? "" : String(p.damage), p.visionScore == null ? "" : String(p.visionScore)
+            ]);
+          });
+        });
+        return rows;
+      }
+      function exportCsv(matches, filename) {
+        var csv = exportRows(matches).map(function (r) {
+          return r.map(function (v) { return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",");
+        }).join("\r\n");
+        downloadBlob(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }), filename);
+      }
+      function exportXls(matches, filename) {
+        var rows = exportRows(matches).map(function (r, i) {
+          return "<tr>" + r.map(function (c) {
+            return i === 0 ? "<th>" + esc(c) + "</th>" : "<td>" + esc(c) + "</td>";
+          }).join("") + "</tr>";
+        }).join("");
+        var html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table>' + rows + "</table></body></html>";
+        downloadBlob(new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel" }), filename);
+      }
+      function exportJson() {
+        var data = state.matches.map(function (m) {
+          var copy = {}; for (var k in m) copy[k] = m[k];
+          delete copy.screenshotUrl;
+          copy.hasScreenshot = !!m.screenshotUrl;
+          return copy;
+        });
+        downloadBlob(new Blob([JSON.stringify({ app: "lol-match-recorder", version: 1, matches: data }, null, 2)], { type: "application/json" }), "lol-matches.json");
+      }
+      function importJson(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result));
+            var list = Array.isArray(parsed) ? parsed : parsed.matches;
+            if (!Array.isArray(list)) throw new Error("bad format");
+            var cleaned = [];
+            list.forEach(function (m) {
+              if (!m || !Array.isArray(m.players) || m.players.length === 0) return;
+              cleaned.push({
+                id: state.nextId++,
+                playedAt: m.playedAt || new Date().toISOString(),
+                winner: m.winner === "red" ? "red" : "blue",
+                durationSec: typeof m.durationSec === "number" ? m.durationSec : null,
+                patch: m.patch || null,
+                memo: m.memo || null,
+                screenshotUrl: null,
+                players: m.players.map(function (p, i) {
+                  return {
+                    team: p.team === "red" ? "red" : (p.team === "blue" ? "blue" : (i < 5 ? "blue" : "red")),
+                    summonerName: String(p.summonerName || ""), champion: String(p.champion || ""),
+                    kills: +p.kills || 0, deaths: +p.deaths || 0, assists: +p.assists || 0,
+                    cs: +p.cs || 0, gold: +p.gold || 0,
+                    damage: p.damage == null ? null : (+p.damage || 0),
+                    visionScore: p.visionScore == null ? null : (+p.visionScore || 0)
+                  };
+                })
+              });
+            });
+            if (cleaned.length === 0) { showToast("読み込める試合がありませんでした"); return; }
+            cleaned.sort(function (a, b) { return new Date(b.playedAt) - new Date(a.playedAt); });
+            state.matches = cleaned.concat(state.matches);
+            state.matches.sort(function (a, b) { return new Date(b.playedAt) - new Date(a.playedAt) || b.id - a.id; });
+            showToast(cleaned.length + "試合を読み込みました");
+            render();
+          } catch (e) {
+            showToast("JSONの読み込みに失敗しました");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        if (!el) {
+          el = document.createElement("div");
+          el.id = "toast";
+          el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding, 0px)) + 16px);z-index:50;background:var(--text);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:90vw;text-align:center;";
+          document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.style.display = "block";
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.style.display = "none"; }, 3200);
+      }
+
+      /* ---------------- draft (form model) ---------------- */
+      function blankPlayer(team) {
+        return { team: team, summonerName: "", champion: "", kills: "", deaths: "", assists: "", cs: "", gold: "", damage: "", visionScore: "" };
+      }
+      function blankDraft() {
+        var players = [];
+        for (var i = 0; i < 5; i++) players.push(blankPlayer("blue"));
+        for (var j = 0; j < 5; j++) players.push(blankPlayer("red"));
+        return {
+          playedAt: toLocalInputValue(new Date()),
+          winner: "blue", durationMin: "", durationSecPart: "",
+          patch: "", memo: "", players: players,
+          screenshotUrl: null, hasExistingScreenshot: false
+        };
+      }
+      function draftFromMatch(m) {
+        function toForm(p) {
+          return {
+            team: p.team, summonerName: p.summonerName, champion: p.champion,
+            kills: String(p.kills), deaths: String(p.deaths), assists: String(p.assists),
+            cs: String(p.cs), gold: String(p.gold),
+            damage: p.damage == null ? "" : String(p.damage),
+            visionScore: p.visionScore == null ? "" : String(p.visionScore)
+          };
+        }
+        var blue = m.players.filter(function (p) { return p.team === "blue"; }).map(toForm);
+        var red = m.players.filter(function (p) { return p.team === "red"; }).map(toForm);
+        while (blue.length < 5) blue.push(blankPlayer("blue"));
+        while (red.length < 5) red.push(blankPlayer("red"));
+        return {
+          playedAt: toLocalInputValue(new Date(m.playedAt)),
+          winner: m.winner,
+          durationMin: m.durationSec == null ? "" : String(Math.floor(m.durationSec / 60)),
+          durationSecPart: m.durationSec == null ? "" : String(m.durationSec % 60),
+          patch: m.patch || "", memo: m.memo || "",
+          players: blue.slice(0, 5).concat(red.slice(0, 5)),
+          screenshotUrl: m.screenshotUrl || null,
+          hasExistingScreenshot: !!m.screenshotUrl
+        };
+      }
+      function validateDraft(d) {
+        if (!d.playedAt) return "試合日時を入力してください";
+        var intFields = [["kills", "キル"], ["deaths", "デス"], ["assists", "アシスト"], ["cs", "CS"], ["gold", "ゴールド"]];
+        for (var i = 0; i < d.players.length; i++) {
+          var p = d.players[i];
+          if (!p.summonerName.trim()) return "サモナー名が未入力の行があります。全10人分を入力してください";
+          if (!p.champion.trim()) return "チャンピオンが未入力の行があります。全10人分を入力してください";
+          for (var f = 0; f < intFields.length; f++) {
+            var v = p[intFields[f][0]].trim();
+            if (v === "" || !/^\d+$/.test(v)) return (p.summonerName || "プレイヤー") + "の" + intFields[f][1] + "を0以上の整数で入力してください";
+          }
+          var optFields = [["damage", "ダメージ"], ["visionScore", "ビジョンスコア"]];
+          for (var g = 0; g < optFields.length; g++) {
+            var ov = p[optFields[g][0]].trim();
+            if (ov !== "" && !/^\d+$/.test(ov)) return (p.summonerName || "プレイヤー") + "の" + optFields[g][1] + "を0以上の整数で入力してください";
+          }
+        }
+        var min = d.durationMin.trim(), sec = d.durationSecPart.trim();
+        if ((min !== "" && !/^\d+$/.test(min)) || (sec !== "" && !/^\d+$/.test(sec))) return "試合時間は数字で入力してください";
+        if (sec !== "" && parseInt(sec, 10) > 59) return "試合時間の秒は0〜59で入力してください";
+        return null;
+      }
+      function buildMatch(d, id) {
+        function optNum(v) { return v.trim() === "" ? null : parseInt(v, 10); }
+        var min = optNum(d.durationMin), sec = optNum(d.durationSecPart);
+        return {
+          id: id,
+          playedAt: new Date(d.playedAt).toISOString(),
+          winner: d.winner,
+          durationSec: min == null && sec == null ? null : (min || 0) * 60 + (sec || 0),
+          patch: d.patch.trim() === "" ? null : d.patch.trim(),
+          memo: d.memo.trim() === "" ? null : d.memo.trim(),
+          screenshotUrl: d.screenshotUrl,
+          players: d.players.map(function (p) {
+            return {
+              team: p.team, summonerName: p.summonerName.trim(), champion: p.champion.trim(),
+              kills: parseInt(p.kills, 10), deaths: parseInt(p.deaths, 10), assists: parseInt(p.assists, 10),
+              cs: parseInt(p.cs, 10), gold: parseInt(p.gold, 10),
+              damage: optNum(p.damage), visionScore: optNum(p.visionScore)
+            };
+          })
+        };
+      }
+
+      /* ---------------- scoreboard ---------------- */
+      function teamBlockHtml(m, team) {
+        var players = m.players.filter(function (p) { return p.team === team; });
+        var won = m.winner === team;
+        var tk = 0, td = 0, ta = 0, maxDamage = 1;
+        players.forEach(function (p) { tk += p.kills; td += p.deaths; ta += p.assists; });
+        m.players.forEach(function (p) { if ((p.damage || 0) > maxDamage) maxDamage = p.damage || 0; });
+        var color = team === "blue" ? "var(--blue-team)" : "var(--red-team)";
+        var lis = players.map(function (p) {
+          var bar = p.damage != null
+            ? '<div class="dmg-bar" aria-hidden="true"><div style="width:' + Math.round((p.damage / maxDamage) * 100) + '%;background:' + color + '"></div></div>'
+            : "";
+          return '<li>' +
+            '<div class="pl-top"><p class="pl-name"><span class="champ">' + esc(p.champion) + '</span> <span class="summ">' + esc(p.summonerName) + '</span></p>' +
+            '<p class="pl-kda condensed">' + p.kills + ' / ' + p.deaths + ' / ' + p.assists + '<span class="ratio">KDA ' + kdaRatio(p.kills, p.deaths, p.assists) + '</span></p></div>' +
+            '<div class="pl-sub"><span>CS ' + fmtNum(p.cs) + '</span><span>ゴールド ' + fmtNum(p.gold) + '</span><span>ダメージ ' + fmtNum(p.damage) + '</span><span>ビジョン ' + fmtNum(p.visionScore) + '</span></div>' +
+            bar + '</li>';
+        }).join("");
+        return '<section class="team-block" aria-label="' + (team === "blue" ? "ブルーチーム" : "レッドチーム") + '">' +
+          '<div class="team-head" style="border-color:' + color + '">' +
+          '<h3 class="condensed" style="color:' + color + '">' + (team === "blue" ? "BLUE TEAM" : "RED TEAM") + '</h3>' +
+          '<span class="totals"><span class="kda condensed">' + tk + ' / ' + td + ' / ' + ta + '</span>' +
+          '<span class="result condensed" style="color:' + (won ? "var(--gold)" : "var(--dim)") + '">' + (won ? "VICTORY" : "DEFEAT") + '</span></span></div>' +
+          '<ul class="player-list">' + lis + '</ul></section>';
+      }
+      function scoreboardHtml(m) {
+        return teamBlockHtml(m, "blue") + teamBlockHtml(m, "red");
+      }
+
+      /* ---------------- stats ---------------- */
+      function computeStats() {
+        var s = { total: state.matches.length, blueWins: 0, redWins: 0, players: {}, champions: {} };
+        state.matches.forEach(function (m) {
+          if (m.winner === "blue") s.blueWins++; else s.redWins++;
+          m.players.forEach(function (p) {
+            var win = m.winner === p.team ? 1 : 0;
+            var sp = s.players[p.summonerName] || (s.players[p.summonerName] = { name: p.summonerName, games: 0, wins: 0, kills: 0, deaths: 0, assists: 0, dmgSum: 0, dmgCount: 0 });
+            sp.games++; sp.wins += win; sp.kills += p.kills; sp.deaths += p.deaths; sp.assists += p.assists;
+            if (p.damage != null) { sp.dmgSum += p.damage; sp.dmgCount++; }
+            var sc = s.champions[p.champion] || (s.champions[p.champion] = { name: p.champion, games: 0, wins: 0 });
+            sc.games++; sc.wins += win;
+          });
+        });
+        s.playerList = Object.keys(s.players).map(function (k) { return s.players[k]; })
+          .sort(function (a, b) { return b.games - a.games || b.wins - a.wins; });
+        s.champList = Object.keys(s.champions).map(function (k) { return s.champions[k]; })
+          .sort(function (a, b) { return b.games - a.games || b.wins - a.wins; });
+        return s;
+      }
+      function winRate(wins, games) { return games === 0 ? "—" : Math.round((wins / games) * 100) + "%"; }
+
+      /* ---------------- views ---------------- */
+      var app = document.getElementById("app");
+
+      function topbarHtml() {
+        return '<div class="topbar">' +
+          '<div class="tabs" role="tablist" aria-label="表示切替">' +
+          '<button type="button" role="tab" data-action="tab" data-tab="history" aria-selected="' + (state.view === "history") + '">履歴</button>' +
+          '<button type="button" role="tab" data-action="tab" data-tab="stats" aria-selected="' + (state.view === "stats") + '">集計</button>' +
+          '</div>' +
+          '<button type="button" class="btn-record" data-action="new">＋ 試合を記録</button>' +
+          '</div>' +
+          '<p class="session-note">記録はこのタブを開いている間だけ保持されます。残したい試合は CSV / Excel / JSON で書き出してください。</p>';
+      }
+
+      function historyHtml() {
+        if (state.matches.length === 0) {
+          return '<div class="card empty"><p>まだ試合が記録されていません</p>' +
+            '<button type="button" class="btn-primary" data-action="new">最初の試合を記録する</button></div>';
+        }
+        var items = state.matches.map(function (m) {
+          var expanded = state.expandedId === m.id;
+          var winnerColor = m.winner === "blue" ? "var(--blue-team)" : "var(--red-team)";
+          var html = '<li class="card match-item">' +
+            '<button type="button" class="match-head" data-action="toggle" data-id="' + m.id + '" aria-expanded="' + expanded + '">' +
+            '<span class="match-head-top"><span class="match-date">' + esc(fmtDateTime(m.playedAt)) + '</span>' +
+            '<span class="match-winner condensed" style="color:' + winnerColor + '">' + (m.winner === "blue" ? "BLUE WIN" : "RED WIN") + '</span></span>' +
+            '<span class="match-meta"><span>試合時間 ' + esc(fmtDuration(m.durationSec)) + '</span>' +
+            (m.patch ? '<span>パッチ ' + esc(m.patch) + '</span>' : '') +
+            (m.screenshotUrl ? '<span>スクショあり</span>' : '') +
+            '<span class="detail-toggle">' + (expanded ? "閉じる" : "詳細") + '</span></span>' +
+            (m.memo ? '<span class="match-memo" style="display:block">' + esc(m.memo) + '</span>' : '') +
+            '</button>';
+          if (expanded) {
+            html += '<div class="match-detail">' + scoreboardHtml(m);
+            if (state.showShotId === m.id && m.screenshotUrl) {
+              html += '<img class="shot-img" src="' + m.screenshotUrl + '" alt="試合結果スクリーンショット">';
+            }
+            html += '<div class="match-actions">' +
+              '<button type="button" class="btn-ghost" data-action="csv-one" data-id="' + m.id + '">CSVで保存</button>' +
+              '<button type="button" class="btn-ghost" data-action="xls-one" data-id="' + m.id + '">Excelで保存</button>' +
+              (m.screenshotUrl ? '<button type="button" class="btn-ghost" data-action="shot" data-id="' + m.id + '">' + (state.showShotId === m.id ? "スクショを隠す" : "スクショを見る") + '</button>' : '') +
+              '<button type="button" class="btn-ghost" data-action="edit" data-id="' + m.id + '">編集する</button>';
+            if (state.confirmDeleteId === m.id) {
+              html += '<span class="confirm-text">この試合を削除しますか？</span>' +
+                '<button type="button" class="btn-danger-solid" data-action="del-yes" data-id="' + m.id + '">本当に削除する</button>' +
+                '<button type="button" class="btn-ghost" data-action="del-no">やめる</button>';
+            } else {
+              html += '<button type="button" class="btn-ghost danger" data-action="del-ask" data-id="' + m.id + '">削除する</button>';
+            }
+            html += '</div></div>';
+          }
+          return html + '</li>';
+        }).join("");
+        return '<div class="export-bar">' +
+          '<button type="button" class="btn-ghost" data-action="csv-all">全試合をCSVで保存</button>' +
+          '<button type="button" class="btn-ghost" data-action="xls-all">全試合をExcelで保存</button>' +
+          '<button type="button" class="btn-ghost" data-action="json-out">バックアップ (JSON)</button>' +
+          '<label class="btn-ghost" style="cursor:pointer">JSONを読み込む<input type="file" accept="application/json,.json" data-file="json-in" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>' +
+          '</div>' +
+          '<ul class="match-list">' + items + '</ul>';
+      }
+
+      function statsHtml() {
+        var s = computeStats();
+        if (s.total === 0) {
+          return '<div class="card empty"><p>まだ試合が記録されていません</p></div>';
+        }
+        function winRow(label, wins, color) {
+          return '<div class="winrow"><div class="row-top"><span style="color:' + color + '">' + label + '勝利</span>' +
+            '<span class="condensed" style="font-size:16px">' + wins + '勝（' + winRate(wins, s.total) + '）</span></div>' +
+            '<div class="bar"><div style="width:' + (wins / Math.max(1, s.total)) * 100 + '%;background:' + color + '"></div></div></div>';
+        }
+        var players = s.playerList.map(function (p) {
+          var avg = p.dmgCount ? Math.round(p.dmgSum / p.dmgCount) : null;
+          return '<li><div class="agg-top"><span class="name">' + esc(p.name) + '</span>' +
+            '<span class="fig condensed">' + p.games + '試合 · ' + p.wins + '勝（' + winRate(p.wins, p.games) + '）</span></div>' +
+            '<p class="agg-sub">合計 ' + p.kills + ' / ' + p.deaths + ' / ' + p.assists + '（KDA ' + kdaRatio(p.kills, p.deaths, p.assists) + '）' +
+            (avg != null ? ' · 平均ダメージ ' + fmtNum(avg) : '') + '</p></li>';
+        }).join("");
+        var champs = s.champList.map(function (c) {
+          return '<li><div class="agg-top"><span class="name">' + esc(c.name) + '</span>' +
+            '<span class="fig condensed">' + c.games + '試合 · ' + c.wins + '勝（' + winRate(c.wins, c.games) + '）</span></div></li>';
+        }).join("");
+        return '<div class="stats-wrap">' +
+          '<section class="card stat-card" aria-label="チーム別勝敗">' +
+          '<div class="stat-total"><span class="label">総試合数</span><span class="num condensed">' + s.total + '</span></div>' +
+          winRow("ブルー", s.blueWins, "var(--blue-team)") +
+          winRow("レッド", s.redWins, "var(--red-team)") +
+          '</section>' +
+          '<section aria-label="サモナー別成績"><h2 class="condensed">サモナー別</h2><ul class="card agg-list">' + players + '</ul></section>' +
+          '<section aria-label="チャンピオン別成績"><h2 class="condensed">チャンピオン別</h2><ul class="card agg-list">' + champs + '</ul></section>' +
+          '</div>';
+      }
+
+      /* ---------------- form view ---------------- */
+      function numFieldHtml(idx, key, label) {
+        return '<label class="field"><span>' + label + '</span>' +
+          '<input class="num-input condensed" type="text" inputmode="numeric" autocomplete="off" data-player="' + idx + '" data-key="' + key + '" value="' + esc(state.draft.players[idx][key]) + '" aria-label="' + (idx + 1) + '人目 ' + label + '"></label>';
+      }
+      function playerEditorHtml(idx) {
+        var p = state.draft.players[idx];
+        return '<div class="player-editor">' +
+          '<div class="grid2">' +
+          '<label class="field"><span>サモナー名</span><input class="input" type="text" autocomplete="off" data-player="' + idx + '" data-key="summonerName" value="' + esc(p.summonerName) + '" aria-label="' + (idx + 1) + '人目 サモナー名"></label>' +
+          '<label class="field"><span>チャンピオン</span><input class="input" type="text" autocomplete="off" list="champions" data-player="' + idx + '" data-key="champion" value="' + esc(p.champion) + '" aria-label="' + (idx + 1) + '人目 チャンピオン"></label>' +
+          '</div>' +
+          '<div class="pe-nums5">' +
+          numFieldHtml(idx, "kills", "キル") + numFieldHtml(idx, "deaths", "デス") + numFieldHtml(idx, "assists", "アシスト") +
+          numFieldHtml(idx, "cs", "CS") + numFieldHtml(idx, "gold", "ゴールド") +
+          '</div>' +
+          '<div class="pe-nums2">' +
+          numFieldHtml(idx, "damage", "ダメージ（任意）") + numFieldHtml(idx, "visionScore", "ビジョン（任意）") +
+          '</div></div>';
+      }
+      function teamEditHtml(team) {
+        var editors = "";
+        state.draft.players.forEach(function (p, i) { if (p.team === team) editors += playerEditorHtml(i); });
+        var color = team === "blue" ? "var(--blue-team)" : "var(--red-team)";
+        return '<fieldset class="team-edit"><legend class="condensed" style="color:' + color + '">' +
+          (team === "blue" ? "BLUE TEAM" : "RED TEAM") + '</legend>' +
+          '<div class="player-editors">' + editors + '</div></fieldset>';
+      }
+      function formHtml() {
+        var d = state.draft;
+        var isEdit = state.editingId != null;
+        var shotCard;
+        if (isEdit) {
+          shotCard = '<div class="card form-card"><p class="card-title">スクリーンショット</p>' +
+            '<p class="card-desc">' + (d.screenshotUrl ? "登録済みのスクショがあります。選ぶと差し替えます" : "スクショは未登録です。選ぶと添付できます") + '</p>' +
+            (d.screenshotUrl ? '<img class="shot-img" src="' + d.screenshotUrl + '" alt="登録済みのスクリーンショット">' : '') +
+            '<label class="file-pick subtle">スクショを差し替える<input type="file" accept="image/*" data-file="shot"></label></div>';
+        } else {
+          shotCard = '<div class="card form-card"><p class="card-title">スクショを見ながら入力</p>' +
+            '<p class="card-desc">試合結果画面のスクリーンショットを選ぶと、このフォームの上に表示されます。見比べながら10人分の成績を入力してください。スクショは記録に添付されます。</p>' +
+            '<label class="file-pick">スクリーンショットを選ぶ<input type="file" accept="image/*" data-file="shot"></label>' +
+            (d.screenshotUrl ? '<img class="shot-img" src="' + d.screenshotUrl + '" alt="選択したスクリーンショット">' : '') +
+            '</div>';
+        }
+        var carry = "";
+        if (!isEdit && state.matches.length > 0) {
+          carry = '<div class="carry-row"><button type="button" class="btn-ghost" data-action="carry">前回の試合からサモナー名を引き継ぐ</button></div>';
+        }
+        return '<button type="button" class="back-link" data-action="cancel">← 履歴に戻る</button>' +
+          '<h1 class="form-title condensed">' + (isEdit ? "試合を編集" : "試合を記録") + '</h1>' +
+          shotCard + carry +
+          '<div class="card form-card" style="margin-top:16px">' +
+          '<div class="grid2">' +
+          '<label class="field"><span>試合日時</span><input class="input" type="datetime-local" data-meta="playedAt" value="' + esc(d.playedAt) + '" aria-label="試合日時"></label>' +
+          '<label class="field"><span>パッチ（任意）</span><input class="input" type="text" placeholder="14.24" data-meta="patch" value="' + esc(d.patch) + '" aria-label="パッチ"></label>' +
+          '</div>' +
+          '<div class="grid2" style="margin-top:8px">' +
+          '<div class="field"><span>試合時間（任意）</span><div class="dur-row">' +
+          '<input class="num-input condensed" type="text" inputmode="numeric" data-meta="durationMin" value="' + esc(d.durationMin) + '" aria-label="試合時間（分）">' +
+          '<span class="sep">:</span>' +
+          '<input class="num-input condensed" type="text" inputmode="numeric" data-meta="durationSecPart" value="' + esc(d.durationSecPart) + '" aria-label="試合時間（秒）">' +
+          '</div></div>' +
+          '<div class="field"><span>勝利チーム</span><div class="winner-toggle" role="group" aria-label="勝利チーム">' +
+          '<button type="button" data-action="winner" data-w="blue" aria-pressed="' + (d.winner === "blue") + '" class="' + (d.winner === "blue" ? "on-blue" : "") + '">ブルー</button>' +
+          '<button type="button" data-action="winner" data-w="red" aria-pressed="' + (d.winner === "red") + '" class="' + (d.winner === "red" ? "on-red" : "") + '">レッド</button>' +
+          '</div></div>' +
+          '</div>' +
+          '<label class="field" style="margin-top:8px"><span>メモ（任意）</span><input class="input" type="text" data-meta="memo" value="' + esc(d.memo) + '" aria-label="メモ"></label>' +
+          '</div>' +
+          teamEditHtml("blue") + teamEditHtml("red") +
+          (state.formError ? '<p class="form-error" role="alert">' + esc(state.formError) + '</p>' : '') +
+          '<div class="form-actions">' +
+          '<button type="button" class="btn-cancel" data-action="cancel">キャンセル</button>' +
+          '<button type="button" class="btn-submit" data-action="submit">' + (isEdit ? "変更を保存する" : "この内容で記録する") + '</button>' +
+          '</div>';
+      }
+
+      /* ---------------- render ---------------- */
+      function modeBarHtml() {
+        return '<div class="mode-switch" role="group" aria-label="アプリ切替">' +
+          '<button type="button" data-mode="recorder" aria-pressed="' + (state.mode === "recorder") + '">' +
+          '<span class="m-title">試合結果レコーダー</span><span class="m-sub">10人の成績を記録・集計・CSV / Excel出力</span></button>' +
+          '<button type="button" data-mode="overlay" aria-pressed="' + (state.mode === "overlay") + '">' +
+          '<span class="m-title">配信オーバーレイ</span><span class="m-sub">ピックバン／スコアバー／結果／休憩／大会表</span></button>' +
+          '</div>';
+      }
+      function render() {
+        if (state.mode === "overlay") {
+          app.innerHTML = modeBarHtml() + overlayHtml();
+          return;
+        }
+        if (state.view === "form") {
+          app.innerHTML = modeBarHtml() + formHtml();
+        } else if (state.view === "stats") {
+          app.innerHTML = modeBarHtml() + topbarHtml() + statsHtml();
+        } else {
+          app.innerHTML = modeBarHtml() + topbarHtml() + historyHtml();
+        }
+      }
+
+      /* ---------------- actions ---------------- */
+      function findMatch(id) {
+        for (var i = 0; i < state.matches.length; i++) if (state.matches[i].id === id) return state.matches[i];
+        return null;
+      }
+      function submitForm() {
+        var err = validateDraft(state.draft);
+        if (err) {
+          state.formError = err;
+          render();
+          window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+          return;
+        }
+        state.formError = null;
+        if (state.editingId != null) {
+          var idx = -1;
+          for (var i = 0; i < state.matches.length; i++) if (state.matches[i].id === state.editingId) idx = i;
+          if (idx >= 0) state.matches[idx] = buildMatch(state.draft, state.editingId);
+          showToast("変更を反映しました");
+        } else {
+          state.matches.unshift(buildMatch(state.draft, state.nextId++));
+          showToast("試合を記録しました");
+        }
+        state.matches.sort(function (a, b) { return new Date(b.playedAt) - new Date(a.playedAt) || b.id - a.id; });
+        state.editingId = null; state.draft = null;
+        state.view = "history";
+        render();
+        window.scrollTo({ top: 0 });
+      }
+
+      app.addEventListener("click", function (e) {
+        var t = e.target.closest("[data-action]");
+        if (!t) return;
+        var action = t.getAttribute("data-action");
+        var id = t.getAttribute("data-id") ? parseInt(t.getAttribute("data-id"), 10) : null;
+        switch (action) {
+          case "tab":
+            state.view = t.getAttribute("data-tab");
+            state.confirmDeleteId = null;
+            render();
+            break;
+          case "new":
+            state.editingId = null;
+            state.draft = blankDraft();
+            state.formError = null;
+            state.view = "form";
+            render();
+            window.scrollTo({ top: 0 });
+            break;
+          case "toggle":
+            state.expandedId = state.expandedId === id ? null : id;
+            if (state.expandedId !== id) state.showShotId = null;
+            state.confirmDeleteId = null;
+            render();
+            break;
+          case "shot":
+            state.showShotId = state.showShotId === id ? null : id;
+            render();
+            break;
+          case "csv-one": { var m1 = findMatch(id); if (m1) exportCsv([m1], "lol-match-" + id + ".csv"); break; }
+          case "xls-one": { var m2 = findMatch(id); if (m2) exportXls([m2], "lol-match-" + id + ".xls"); break; }
+          case "csv-all": exportCsv(state.matches, "lol-matches.csv"); break;
+          case "xls-all": exportXls(state.matches, "lol-matches.xls"); break;
+          case "json-out": exportJson(); break;
+          case "edit": {
+            var m3 = findMatch(id);
+            if (m3) {
+              state.editingId = id;
+              state.draft = draftFromMatch(m3);
+              state.formError = null;
+              state.view = "form";
+              render();
+              window.scrollTo({ top: 0 });
+            }
+            break;
+          }
+          case "del-ask": state.confirmDeleteId = id; render(); break;
+          case "del-no": state.confirmDeleteId = null; render(); break;
+          case "del-yes":
+            state.matches = state.matches.filter(function (m) { return m.id !== id; });
+            state.confirmDeleteId = null; state.expandedId = null; state.showShotId = null;
+            showToast("試合を削除しました");
+            render();
+            break;
+          case "winner":
+            state.draft.winner = t.getAttribute("data-w");
+            render();
+            break;
+          case "carry": {
+            var last = state.matches[0];
+            if (last && state.draft) {
+              var byTeam = { blue: [], red: [] };
+              last.players.forEach(function (p) { byTeam[p.team].push(p.summonerName); });
+              var bi = 0, ri = 0;
+              state.draft.players.forEach(function (p) {
+                if (p.team === "blue") p.summonerName = byTeam.blue[bi++] || p.summonerName;
+                else p.summonerName = byTeam.red[ri++] || p.summonerName;
+              });
+              render();
+              showToast("サモナー名を引き継ぎました");
+            }
+            break;
+          }
+          case "cancel":
+            state.editingId = null; state.draft = null; state.formError = null;
+            state.view = "history";
+            render();
+            window.scrollTo({ top: 0 });
+            break;
+          case "submit": submitForm(); break;
+        }
+      });
+
+      app.addEventListener("input", function (e) {
+        if (state.view !== "form" || !state.draft) return;
+        var el = e.target;
+        if (el.hasAttribute("data-player")) {
+          var idx = parseInt(el.getAttribute("data-player"), 10);
+          state.draft.players[idx][el.getAttribute("data-key")] = el.value;
+        } else if (el.hasAttribute("data-meta")) {
+          state.draft[el.getAttribute("data-meta")] = el.value;
+        }
+      });
+
+      app.addEventListener("change", function (e) {
+        var el = e.target;
+        if (el.getAttribute && el.getAttribute("data-file") === "json-in") {
+          if (el.files && el.files[0]) importJson(el.files[0]);
+          return;
+        }
+        if (el.getAttribute && el.getAttribute("data-file") === "shot") {
+          var file = el.files && el.files[0];
+          if (!file || !state.draft) return;
+          if (state.draft.screenshotUrl && state.draft.screenshotUrl.indexOf("blob:") === 0) {
+            URL.revokeObjectURL(state.draft.screenshotUrl);
+          }
+          state.draft.screenshotUrl = URL.createObjectURL(file);
+          state.draft.hasExistingScreenshot = true;
+          render();
+          window.scrollTo({ top: 0 });
+        }
+      });
+
+      /* ============================================================
+         配信オーバーレイ (ANVILCAST-style) — public, in-memory only
+         ============================================================ */
+      var OV_ROLES = ["TOP", "JG", "MID", "ADC", "SUP"];
+      var OV_SCENES = [
+        { key: "pickban", label: "ピックバン", obs: "Pick / Ban" },
+        { key: "scorebar", label: "スコアバー", obs: "Scorebar" },
+        { key: "result", label: "試合結果", obs: "Result" },
+        { key: "break", label: "休憩画面", obs: "Break / BRB" },
+        { key: "bracket", label: "トーナメント表", obs: "Bracket" }
+      ];
+      function ovEmpty() {
+        function e() { return ["", "", "", "", ""]; }
+        return {
+          tournamentName: "", patch: "", formatLabel: "BO3", scene: "pickban", gameNumber: 1, gameTime: "00:00",
+          blue: { name: "", tag: "BLU", score: 0, kills: 0, gold: "0.0k", towers: 0, dragons: 0, barons: 0 },
+          red: { name: "", tag: "RED", score: 0, kills: 0, gold: "0.0k", towers: 0, dragons: 0, barons: 0 },
+          picksBlue: e(), picksRed: e(), bansBlue: e(), bansRed: e(), playersBlue: e(), playersRed: e(),
+          pickBanPhase: "BAN PHASE 1", winner: "", mvpName: "", mvpChamp: "", resultNote: "",
+          breakTitle: "まもなく再開します", breakMessage: "", nextMatchLabel: "", breakMinutes: 10,
+          bracket: [
+            { id: "qf1", round: "準々決勝 1", blue: "", red: "", blueScore: 0, redScore: 0, status: "upcoming" },
+            { id: "qf2", round: "準々決勝 2", blue: "", red: "", blueScore: 0, redScore: 0, status: "upcoming" },
+            { id: "qf3", round: "準々決勝 3", blue: "", red: "", blueScore: 0, redScore: 0, status: "upcoming" },
+            { id: "qf4", round: "準々決勝 4", blue: "", red: "", blueScore: 0, redScore: 0, status: "upcoming" },
+            { id: "sf1", round: "準決勝 1", blue: "", red: "", blueScore: 0, redScore: 0, status: "upcoming" },
+            { id: "sf2", round: "準決勝 2", blue: "", red: "", blueScore: 0, redScore: 0, status: "upcoming" },
+            { id: "f1", round: "決勝", blue: "", red: "", blueScore: 0, redScore: 0, status: "upcoming" }
+          ]
+        };
+      }
+      var ov = ovEmpty();
+      var ovRemain = 600;
+      var ovTimerId = null;
+      var ovConfirmReset = false;
+
+      function ovFmtTime(totalSec) {
+        return pad2(Math.floor(totalSec / 60)) + ":" + pad2(totalSec % 60);
+      }
+      function ovIcon(name, size) {
+        var paths = {
+          trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+          crown: '<path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.735H5.81a1 1 0 0 1-.957-.735L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/>',
+          coffee: '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/>',
+          timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/>',
+          clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+        };
+        return '<svg class="ov-icon" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="#c8aa6e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || "") + "</svg>";
+      }
+      function ovTopBar() {
+        return '<div class="ov-topbar"><div class="tname">' + esc(ov.tournamentName || "TOURNAMENT") + '</div>' +
+          '<div class="tmeta"><span class="fmt">' + esc(ov.formatLabel || "BO3") + '</span><span>GAME ' + ov.gameNumber + '</span>' +
+          (ov.patch ? '<span class="patch">Patch ' + esc(ov.patch) + "</span>" : "") + "</div></div>";
+      }
+      function ovStage(inner, label) {
+        return '<div class="ov-stage" role="img" aria-label="' + label + '"><div class="ov-stage-inner">' + inner + "</div></div>";
+      }
+      function ovPickBanPreview() {
+        function col(side) {
+          var picks = side === "blue" ? ov.picksBlue : ov.picksRed;
+          var players = side === "blue" ? ov.playersBlue : ov.playersRed;
+          var team = side === "blue" ? ov.blue : ov.red;
+          var color = side === "blue" ? "#0ea5c9" : "#e84057";
+          var rows = picks.map(function (c, i) {
+            return '<div class="ov-pick-row"><span class="role">' + OV_ROLES[i] + '</span>' +
+              '<span class="ini" style="background:' + (c ? color : "#1e293b") + '">' + esc(c ? c.slice(0, 1) : "?") + '</span>' +
+              '<span class="champ">' + esc(c || "—") + '</span><span class="player">' + esc(players[i] || "") + "</span></div>";
+          }).join("");
+          return '<div class="ov-pb-col"><div class="ov-pb-team"><span class="swatch" style="background:' + color + '"></span>' +
+            '<span class="nm">' + esc(team.name || (side === "blue" ? "BLUE TEAM" : "RED TEAM")) + '</span>' +
+            '<span class="tg" style="color:' + color + '">' + esc(team.tag) + "</span></div>" + rows + "</div>";
+        }
+        function banRow(side) {
+          var bans = side === "blue" ? ov.bansBlue : ov.bansRed;
+          var color = side === "blue" ? "#0ea5c9" : "#e84057";
+          return '<div class="ov-ban-row' + (side === "red" ? " rev" : "") + '"><span class="ban-label" style="color:' + color + '">BAN</span>' +
+            bans.map(function (b) { return '<span class="ban">' + esc(b || "BAN") + "</span>"; }).join("") + "</div>";
+        }
+        return ovStage(
+          ovTopBar() +
+          '<div class="ov-phase"><span>' + esc(ov.pickBanPhase || "DRAFT") + "</span></div>" +
+          '<div class="ov-pb-cols">' + col("blue") + col("red") + "</div>" +
+          '<div class="ov-bans">' + banRow("blue") + banRow("red") + "</div>",
+          "ピックバン画面プレビュー"
+        );
+      }
+      function ovScorebarPreview() {
+        function side(t, color, rev) {
+          return '<div class="ov-sb-side' + (rev ? " rev" : "") + '"><span class="ov-sb-tag" style="background:' + color + '">' + esc((t.tag || "TEAM").slice(0, 3)) + "</span>" +
+            '<span><span class="ov-sb-name">' + esc(t.name || "TEAM") + '</span>' +
+            '<span class="ov-sb-sub">K ' + t.kills + " · " + esc(t.gold) + "G · T " + t.towers + " · D " + t.dragons + " · B " + t.barons + "</span></span>" +
+            '<span class="ov-sb-score" style="color:' + color + '">' + t.score + "</span></div>";
+        }
+        return ovStage(
+          '<div class="ov-scorebar-wrap"><p class="ov-sb-title">' + esc(ov.tournamentName || "TOURNAMENT") + " — GAME " + ov.gameNumber + "</p>" +
+          '<div class="ov-sb-bar">' + side(ov.blue, "#0ea5c9", false) +
+          '<div class="ov-sb-mid"><div class="ov-sb-time">' + esc(ov.gameTime || "00:00") + '</div>' +
+          '<div class="ov-sb-kills">' + ov.blue.kills + " — " + ov.red.kills + " KILLS</div></div>" +
+          side(ov.red, "#e84057", true) + "</div>" +
+          '<p class="ov-sb-note">OBSではこのバーを画面上部に配置し、ゲーム画面を下に敷く想定のデザインです</p></div>',
+          "スコアバープレビュー"
+        );
+      }
+      function ovResultPreview() {
+        var winTeam = ov.winner === "blue" ? ov.blue : ov.winner === "red" ? ov.red : null;
+        var winColor = ov.winner === "blue" ? "#0ea5c9" : "#e84057";
+        return ovStage(
+          ovTopBar() +
+          '<div class="ov-center">' + ovIcon("trophy", 44) +
+          '<p class="ov-victory">VICTORY</p>' +
+          '<h3 class="ov-winner-name" style="color:' + (winTeam ? winColor : "#edebe6") + '">' + esc(winTeam ? (winTeam.name || winTeam.tag) : "勝者未設定") + "</h3>" +
+          '<p class="ov-result-score">' + ov.blue.score + ' <span class="dash">—</span> ' + ov.red.score + "</p>" +
+          '<p class="ov-result-sub">' + esc(ov.blue.name || ov.blue.tag) + " vs " + esc(ov.red.name || ov.red.tag) + " · GAME " + ov.gameNumber + " · " + esc(ov.gameTime) + "</p>" +
+          (ov.mvpName ? '<span class="ov-mvp">' + ovIcon("crown", 18) + " MVP: " + esc(ov.mvpName) + (ov.mvpChamp ? " (" + esc(ov.mvpChamp) + ")" : "") + "</span>" : "") +
+          (ov.resultNote ? '<p class="ov-result-note">' + esc(ov.resultNote) + "</p>" : "") +
+          "</div>",
+          "試合結果プレビュー"
+        );
+      }
+      function ovBreakPreview() {
+        return ovStage(
+          '<div class="ov-center">' + ovIcon("coffee", 48) +
+          '<h3 class="ov-break-title">' + esc(ov.breakTitle || "まもなく再開します") + "</h3>" +
+          (ov.breakMessage ? '<p class="ov-break-msg">' + esc(ov.breakMessage) + "</p>" : "") +
+          '<span class="ov-timer-box">' + ovIcon("timer", 30) + ovFmtTime(ovRemain) + "</span>" +
+          (ov.nextMatchLabel ? '<p class="ov-next">NEXT — ' + esc(ov.nextMatchLabel) + "</p>" : "") +
+          '<p class="ov-break-tname">' + esc(ov.tournamentName || "TOURNAMENT") + "</p></div>",
+          "休憩画面プレビュー"
+        );
+      }
+      function ovBracketPreview() {
+        var groups = [
+          { title: "準々決勝", ids: ["qf1", "qf2", "qf3", "qf4"] },
+          { title: "準決勝", ids: ["sf1", "sf2"] },
+          { title: "決勝", ids: ["f1"] }
+        ];
+        var cols = groups.map(function (g) {
+          var body = g.ids.map(function (id) {
+            var m = null;
+            ov.bracket.forEach(function (b) { if (b.id === id) m = b; });
+            if (!m) return "";
+            function row(name, score, win) {
+              return '<div class="ov-brow' + (win ? " win" : "") + '"><span class="bn">' + esc(name || "TBD") + '</span><span class="bs">' + score + "</span></div>";
+            }
+            return '<div class="ov-bmatch' + (m.status === "live" ? " live" : "") + '">' +
+              row(m.blue, m.blueScore, m.status === "done" && m.blueScore > m.redScore) +
+              '<div class="ov-bdiv"></div>' +
+              row(m.red, m.redScore, m.status === "done" && m.redScore > m.blueScore) +
+              (m.status === "live" ? '<div class="ov-live-tag">LIVE</div>' : "") + "</div>";
+          }).join("");
+          return '<div class="ov-bracket-col"><p class="col-title">' + g.title + '</p><div class="col-body">' + body + "</div></div>";
+        }).join("");
+        return ovStage(ovTopBar() + '<div class="ov-bracket-grid">' + cols + "</div>", "トーナメント表プレビュー");
+      }
+      function ovPreviewHtml() {
+        switch (ov.scene) {
+          case "scorebar": return ovScorebarPreview();
+          case "result": return ovResultPreview();
+          case "break": return ovBreakPreview();
+          case "bracket": return ovBracketPreview();
+          default: return ovPickBanPreview();
+        }
+      }
+
+      /* ---------- overlay editors ---------- */
+      function ovText(label, attr, value, placeholder, list) {
+        return '<label class="field"><span>' + label + '</span><input class="input" type="text" autocomplete="off" data-ov="' + attr + '" value="' + esc(value) + '"' +
+          (placeholder ? ' placeholder="' + esc(placeholder) + '"' : "") + (list ? ' list="' + list + '"' : "") + ' aria-label="' + label + '"></label>';
+      }
+      function ovTeamText(side, key, label, value, placeholder) {
+        return '<label class="field"><span>' + label + '</span><input class="input" type="text" autocomplete="off" data-ovteam="' + side + '" data-ovkey="' + key + '" value="' + esc(value) + '"' +
+          (placeholder ? ' placeholder="' + esc(placeholder) + '"' : "") + ' aria-label="' + label + '"></label>';
+      }
+      function ovStepper(label, value, target, key, idx) {
+        var attrs;
+        if (target === "team") attrs = 'data-step-team="' + key.team + '" data-step-key="' + key.field + '"';
+        else if (target === "bracket") attrs = 'data-step-bracket="' + idx + '" data-step-key="' + key + '"';
+        else attrs = 'data-step-key="' + key + '"';
+        return '<div class="field"><span>' + label + '</span><div class="ov-stepper">' +
+          '<button type="button" data-step="-1" ' + attrs + ' aria-label="' + label + 'を減らす">−</button>' +
+          '<input class="input" type="number" value="' + value + '" ' + attrs + ' aria-label="' + label + '">' +
+          '<button type="button" data-step="1" ' + attrs + ' aria-label="' + label + 'を増やす">＋</button></div></div>';
+      }
+      function ovCommonHtml() {
+        function teamBox(side) {
+          var t = ov[side];
+          var color = side === "blue" ? "#0ea5c9" : "#e84057";
+          return '<div class="ov-team-box"><p class="tb-title"><span class="sw" style="background:' + color + '"></span>' + (side === "blue" ? "ブルーチーム" : "レッドチーム") + '</p>' +
+            '<div class="grid2">' +
+            ovTeamText(side, "name", "チーム名", t.name, "チーム名") +
+            ovTeamText(side, "tag", "タグ (3文字)", t.tag, side === "blue" ? "BLU" : "RED") +
+            ovStepper("シリーズスコア (勝ち数)", t.score, "team", { team: side, field: "score" }) +
+            ovStepper("キル数", t.kills, "team", { team: side, field: "kills" }) +
+            ovTeamText(side, "gold", "ゴールド", t.gold, "45.2k") +
+            ovStepper("タワー", t.towers, "team", { team: side, field: "towers" }) +
+            ovStepper("ドラゴン", t.dragons, "team", { team: side, field: "dragons" }) +
+            ovStepper("バロン", t.barons, "team", { team: side, field: "barons" }) +
+            "</div></div>";
+        }
+        return '<section class="card ov-section"><h2>大会・試合の基本情報</h2>' +
+          '<div class="grid2"><div style="grid-column:1/-1">' + ovText("大会名", "tournamentName", ov.tournamentName, "例: ○○カップ 2026") + "</div>" +
+          ovText("パッチ", "patch", ov.patch, "例: 26.1") +
+          ovText("形式 (BO)", "formatLabel", ov.formatLabel, "BO3") +
+          ovStepper("ゲーム番号", ov.gameNumber, "root", "gameNumber") +
+          ovText("試合時間 (スコアバー用)", "gameTime", ov.gameTime, "24:35") +
+          "</div>" + teamBox("blue") + teamBox("red") + "</section>";
+      }
+      function ovSceneEditorHtml() {
+        if (ov.scene === "pickban") {
+          function sideEdit(side) {
+            var picks = side === "blue" ? ov.picksBlue : ov.picksRed;
+            var players = side === "blue" ? ov.playersBlue : ov.playersRed;
+            var bans = side === "blue" ? ov.bansBlue : ov.bansRed;
+            var pickKey = side === "blue" ? "picksBlue" : "picksRed";
+            var playerKey = side === "blue" ? "playersBlue" : "playersRed";
+            var banKey = side === "blue" ? "bansBlue" : "bansRed";
+            var color = side === "blue" ? "var(--blue-team)" : "var(--red-team)";
+            var rows = OV_ROLES.map(function (role, i) {
+              return '<div style="display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:end;margin-top:8px">' +
+                '<span style="font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--dim);padding-bottom:10px">' + role + "</span>" +
+                '<label class="field"><span>' + (i === 0 ? "チャンピオン" : "チャンピオン " + role) + '</span><input class="input" type="text" autocomplete="off" list="champions" data-ovarr="' + pickKey + '" data-idx="' + i + '" value="' + esc(picks[i]) + '" placeholder="チャンピオン名" aria-label="' + role + ' チャンピオン"></label>' +
+                '<label class="field"><span>' + (i === 0 ? "選手名" : "選手名 " + role) + '</span><input class="input" type="text" autocomplete="off" data-ovarr="' + playerKey + '" data-idx="' + i + '" value="' + esc(players[i]) + '" placeholder="選手名" aria-label="' + role + ' 選手名"></label></div>';
+            }).join("");
+            var banInputs = bans.map(function (b, i) {
+              return '<label class="field"><span>バン ' + (i + 1) + '</span><input class="input" type="text" autocomplete="off" list="champions" data-ovarr="' + banKey + '" data-idx="' + i + '" value="' + esc(b) + '" placeholder="バン" aria-label="バン ' + (i + 1) + '"></label>';
+            }).join("");
+            return '<p style="font-size:14px;font-weight:900;color:' + color + ';margin:16px 0 0">' + (side === "blue" ? "ブルー" : "レッド") + " — ピック</p>" + rows +
+              '<p style="font-size:14px;font-weight:900;color:' + color + ';margin:14px 0 0">' + (side === "blue" ? "ブルー" : "レッド") + ' — バン</p><div class="grid2" style="margin-top:8px">' + banInputs + "</div>";
+          }
+          return '<section class="card ov-section"><h2>ピック / バン編集</h2>' +
+            ovText("フェーズ表示", "pickBanPhase", ov.pickBanPhase, "BAN PHASE 1 / PICK PHASE 2 など") +
+            sideEdit("blue") + sideEdit("red") +
+            '<p class="sec-desc" style="margin-top:12px">チャンピオン名は入力欄をタップすると候補が出ます。表示は入力した文字そのままです。</p></section>';
+        }
+        if (ov.scene === "result") {
+          var opts = [["", "未設定"], ["blue", "ブルー勝利"], ["red", "レッド勝利"]].map(function (o) {
+            return '<button type="button" role="radio" data-ov-action="winner" data-w="' + o[0] + '" aria-checked="' + (ov.winner === o[0]) + '">' + o[1] + "</button>";
+          }).join("");
+          return '<section class="card ov-section"><h2>試合結果の編集</h2>' +
+            '<p class="sec-desc">シリーズスコアは上の「基本情報」の各チームの勝ち数を使います。</p>' +
+            '<div class="winner3" role="radiogroup" aria-label="勝者">' + opts + "</div>" +
+            '<div class="grid2" style="margin-top:12px">' +
+            ovText("MVP 選手名", "mvpName", ov.mvpName, "選手名") +
+            ovText("MVP チャンピオン", "mvpChamp", ov.mvpChamp, "チャンピオン名", "champions") +
+            '<div style="grid-column:1/-1">' + ovText("ひとこと (任意)", "resultNote", ov.resultNote, "例: 逆転のバロンスティールが決め手") + "</div>" +
+            "</div></section>";
+        }
+        if (ov.scene === "break") {
+          return '<section class="card ov-section"><h2>休憩画面の編集</h2><div class="grid2">' +
+            '<div style="grid-column:1/-1">' + ovText("見出し", "breakTitle", ov.breakTitle, "") + "</div>" +
+            '<div style="grid-column:1/-1">' + ovText("メッセージ", "breakMessage", ov.breakMessage, "例: 次の試合の準備中です") + "</div>" +
+            '<div style="grid-column:1/-1">' + ovText("次の試合", "nextMatchLabel", ov.nextMatchLabel, "例: Team A vs Team B — 決勝") + "</div>" +
+            ovStepper("休憩時間 (分)", ov.breakMinutes, "root", "breakMinutes") +
+            '<div class="field"><span>カウントダウン</span><div class="timer-btns">' +
+            '<button type="button" class="btn-main" data-ov-action="timer-toggle">' + (ovTimerId ? "停止" : "開始") + "</button>" +
+            '<button type="button" class="btn-sub" data-ov-action="timer-reset">リセット</button>' +
+            "</div></div></div></section>";
+        }
+        if (ov.scene === "bracket") {
+          var boxes = ov.bracket.map(function (m, idx) {
+            return '<div class="ov-bracket-edit"><div class="be-head"><span class="round">' + esc(m.round) + "</span>" +
+              '<select data-ovbracket="' + idx + '" data-ovbkey="status" aria-label="' + esc(m.round) + 'の状態">' +
+              '<option value="upcoming"' + (m.status === "upcoming" ? " selected" : "") + ">予定</option>" +
+              '<option value="live"' + (m.status === "live" ? " selected" : "") + ">LIVE</option>" +
+              '<option value="done"' + (m.status === "done" ? " selected" : "") + ">終了</option></select></div>" +
+              '<div class="grid2">' +
+              '<label class="field"><span>ブルーチーム</span><input class="input" type="text" autocomplete="off" data-ovbracket="' + idx + '" data-ovbkey="blue" value="' + esc(m.blue) + '" placeholder="チーム名" aria-label="' + esc(m.round) + ' ブルーチーム"></label>' +
+              ovStepper("スコア", m.blueScore, "bracket", "blueScore", idx) +
+              '<label class="field"><span>レッドチーム</span><input class="input" type="text" autocomplete="off" data-ovbracket="' + idx + '" data-ovbkey="red" value="' + esc(m.red) + '" placeholder="チーム名" aria-label="' + esc(m.round) + ' レッドチーム"></label>' +
+              ovStepper("スコア", m.redScore, "bracket", "redScore", idx) +
+              "</div></div>";
+          }).join("");
+          return '<section class="card ov-section"><h2>トーナメント表の編集</h2>' + boxes + "</section>";
+        }
+        return '<section class="card ov-section"><h2>スコアバーの編集</h2>' +
+          '<p class="sec-desc" style="margin:0">キル・ゴールド・タワー・ドラゴン・バロンは上の「基本情報」の各チーム欄で編集します。試合時間も同じ欄です。編集内容はプレビューにすぐ反映されます。</p></section>';
+      }
+      function ovGuideHtml() {
+        var resetPart;
+        if (ovConfirmReset) {
+          resetPart = '<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+            '<span class="confirm-text">全ての入力を消しますか？</span>' +
+            '<button type="button" class="btn-danger-solid" data-ov-action="reset-yes">リセットする</button>' +
+            '<button type="button" class="btn-ghost" data-ov-action="reset-no">やめる</button></div>';
+        } else {
+          resetPart = '<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px">' +
+            '<button type="button" class="btn-ghost" data-ov-action="json-out">設定をJSONで保存</button>' +
+            '<label class="btn-ghost" style="cursor:pointer">設定JSONを読み込む<input type="file" accept="application/json,.json" data-file="ov-json-in" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"></label>' +
+            '<button type="button" class="btn-ghost danger" data-ov-action="reset-ask">全てリセット</button></div>';
+        }
+        return '<section class="card ov-section"><h2>OBSへの出し方</h2>' +
+          '<ol class="ov-guide">' +
+          "<li>このページでシーンと内容を用意する（編集はプレビューに即時反映されます）</li>" +
+          "<li>OBSでシーンを5つ作る (Pick/Ban、Scorebar、Result、Break、Bracket)</li>" +
+          "<li>各シーンに「ブラウザソース」を追加し、このページのURLを開いて、表示中のプレビューが映るよう配置する (1920×1080推奨)</li>" +
+          "<li>試合の進行に合わせてOBS側でシーンを切り替える。内容の変更はこのページで編集するだけ</li>" +
+          "</ol>" +
+          '<p class="sec-desc" style="margin-top:8px">※ LoLクライアントのライブデータとの完全自動切替はこの公開版には含みません。ピックバンやスコアは手入力で更新する方式です。設定はこのタブを開いている間だけ保持されるので、残したい場合は下のJSON保存を使ってください。</p>' +
+          resetPart + "</section>";
+      }
+      function overlayHtml() {
+        var tabs = OV_SCENES.map(function (s) {
+          return '<button type="button" role="tab" data-ov-action="scene" data-scene="' + s.key + '" aria-selected="' + (ov.scene === s.key) + '">' + s.label + "</button>";
+        }).join("");
+        var cur = OV_SCENES.filter(function (s) { return s.key === ov.scene; })[0];
+        return '<div class="ov-scenes" role="tablist" aria-label="シーン切替">' + tabs + "</div>" +
+          '<p class="ov-scene-note">表示中シーン: ' + cur.obs + " — 編集するとプレビューにすぐ反映されます</p>" +
+          '<section aria-label="プレビュー"><div id="ov-preview">' + ovPreviewHtml() + "</div></section>" +
+          ovCommonHtml() + ovSceneEditorHtml() + ovGuideHtml();
+      }
+      function ovRefreshPreview() {
+        var el = document.getElementById("ov-preview");
+        if (el) el.innerHTML = ovPreviewHtml();
+      }
+      function ovStopTimer() {
+        if (ovTimerId) { clearInterval(ovTimerId); ovTimerId = null; }
+      }
+      function ovExportJson() {
+        downloadBlob(new Blob([JSON.stringify({ app: "lol-overlay", version: 1, payload: ov }, null, 2)], { type: "application/json" }), "lol-overlay.json");
+      }
+      function ovImportJson(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result));
+            var p = parsed && parsed.payload ? parsed.payload : parsed;
+            if (!p || typeof p !== "object" || !p.blue || !p.red || !Array.isArray(p.bracket)) throw new Error("bad");
+            var base = ovEmpty();
+            for (var k in base) if (p[k] !== undefined) base[k] = p[k];
+            ov = base;
+            ovRemain = ov.breakMinutes * 60;
+            ovStopTimer();
+            showToast("オーバーレイ設定を読み込みました");
+            render();
+          } catch (e) {
+            showToast("設定JSONの読み込みに失敗しました");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      /* ---------- overlay events ---------- */
+      app.addEventListener("click", function (e) {
+        var modeBtn = e.target.closest("[data-mode]");
+        if (modeBtn) {
+          state.mode = modeBtn.getAttribute("data-mode");
+          if (state.mode === "recorder" && state.view === "form") { /* keep form state */ }
+          render();
+          window.scrollTo({ top: 0 });
+          return;
+        }
+        if (state.mode !== "overlay") return;
+        var stepBtn = e.target.closest("button[data-step]");
+        if (stepBtn) {
+          var delta = parseInt(stepBtn.getAttribute("data-step"), 10);
+          var skey = stepBtn.getAttribute("data-step-key");
+          if (stepBtn.hasAttribute("data-step-team")) {
+            var st = ov[stepBtn.getAttribute("data-step-team")];
+            st[skey] = Math.max(0, (parseInt(st[skey], 10) || 0) + delta);
+          } else if (stepBtn.hasAttribute("data-step-bracket")) {
+            var bm = ov.bracket[parseInt(stepBtn.getAttribute("data-step-bracket"), 10)];
+            bm[skey] = Math.max(0, (parseInt(bm[skey], 10) || 0) + delta);
+          } else {
+            ov[skey] = Math.max(skey === "gameNumber" ? 1 : 0, (parseInt(ov[skey], 10) || 0) + delta);
+            if (skey === "breakMinutes") ovRemain = ov.breakMinutes * 60;
+          }
+          render();
+          return;
+        }
+        var t = e.target.closest("[data-ov-action]");
+        if (!t) return;
+        var action = t.getAttribute("data-ov-action");
+        if (action === "scene") {
+          ov.scene = t.getAttribute("data-scene");
+          ovConfirmReset = false;
+          render();
+        } else if (action === "winner") {
+          ov.winner = t.getAttribute("data-w");
+          render();
+        } else if (action === "timer-toggle") {
+          if (ovTimerId) {
+            ovStopTimer();
+          } else {
+            ovTimerId = setInterval(function () {
+              ovRemain = Math.max(0, ovRemain - 1);
+              if (ovRemain <= 0) ovStopTimer();
+              ovRefreshPreview();
+            }, 1000);
+          }
+          render();
+        } else if (action === "timer-reset") {
+          ovRemain = ov.breakMinutes * 60;
+          ovRefreshPreview();
+        } else if (action === "json-out") {
+          ovExportJson();
+        } else if (action === "reset-ask") {
+          ovConfirmReset = true; render();
+        } else if (action === "reset-no") {
+          ovConfirmReset = false; render();
+        } else if (action === "reset-yes") {
+          ov = ovEmpty();
+          ovRemain = 600;
+          ovStopTimer();
+          ovConfirmReset = false;
+          showToast("オーバーレイをリセットしました");
+          render();
+        }
+      });
+
+      app.addEventListener("input", function (e) {
+        if (state.mode !== "overlay") return;
+        var el = e.target;
+        if (el.hasAttribute("data-ov")) {
+          ov[el.getAttribute("data-ov")] = el.value;
+        } else if (el.hasAttribute("data-ovteam")) {
+          ov[el.getAttribute("data-ovteam")][el.getAttribute("data-ovkey")] = el.value;
+        } else if (el.hasAttribute("data-ovarr")) {
+          ov[el.getAttribute("data-ovarr")][parseInt(el.getAttribute("data-idx"), 10)] = el.value;
+        } else if (el.hasAttribute("data-ovbracket")) {
+          ov.bracket[parseInt(el.getAttribute("data-ovbracket"), 10)][el.getAttribute("data-ovbkey")] = el.value;
+        } else if (el.hasAttribute("data-step-key") && el.tagName === "INPUT") {
+          var v = parseInt(el.value, 10);
+          if (isNaN(v)) v = 0;
+          var key = el.getAttribute("data-step-key");
+          if (el.hasAttribute("data-step-team")) ov[el.getAttribute("data-step-team")][key] = v;
+          else if (el.hasAttribute("data-step-bracket")) ov.bracket[parseInt(el.getAttribute("data-step-bracket"), 10)][key] = v;
+          else { ov[key] = v; if (key === "breakMinutes") ovRemain = v * 60; }
+        } else {
+          return;
+        }
+        ovRefreshPreview();
+      });
+
+      app.addEventListener("change", function (e) {
+        var el = e.target;
+        if (el.getAttribute && el.getAttribute("data-file") === "ov-json-in") {
+          if (el.files && el.files[0]) ovImportJson(el.files[0]);
+          return;
+        }
+        if (state.mode === "overlay" && el.hasAttribute && el.hasAttribute("data-ovbracket") && el.tagName === "SELECT") {
+          ov.bracket[parseInt(el.getAttribute("data-ovbracket"), 10)][el.getAttribute("data-ovbkey")] = el.value;
+          ovRefreshPreview();
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
