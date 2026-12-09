@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>LoL 配信オーバーレイ 公開版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070a14; --panel:#0e1424; --panel2:#131b31; --line:#26314f; --text:#eef1f8; --muted:#9aa6c2;
+  --gold:#c8aa6e; --gold2:#e8cf8f; --blue:#0ac8b9; --blue2:#0397ab; --red:#ff4655; --accent:#c8aa6e;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans JP",system-ui,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,[role="button"],select,input:not([type="checkbox"]){min-height:36px}
+a{color:var(--gold2)}
+/* overlay mode */
+body.overlay-mode{background:transparent!important}
+body.overlay-mode .app{display:none!important}
+body.overlay-mode #overlayOnly{display:flex!important}
+
+/* header */
+.top{padding:18px 20px 0;max-width:1280px;margin:0 auto}
+.top h1{font-size:clamp(22px,4vw,34px);margin:0;line-height:1.15;font-weight:900;letter-spacing:.02em}
+.top h1 span{color:var(--gold)}
+.top p{color:var(--muted);margin:8px 0 0;font-size:14px;line-height:1.7;max-width:760px}
+.badge{display:inline-flex;gap:6px;align-items:center;background:#1a2a1e;border:1px solid #2f5d3a;color:#8be09a;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;margin-bottom:10px}
+.badge i{width:7px;height:7px;background:#3ddc68;border-radius:50%;display:block}
+
+/* scene tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px auto 0;max-width:1280px;padding:0 20px}
+.tab{flex:1;min-width:118px;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:10px 8px;cursor:pointer;font-weight:700;font-size:13px;text-align:center}
+.tab b{display:block;font-size:20px;line-height:1;margin-bottom:4px}
+.tab.active{background:linear-gradient(180deg,#1e2a4a,#141e36);color:#fff;border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.tab small{font-weight:500;opacity:.8}
+
+/* layout */
+.layout{max-width:1280px;margin:16px auto 0;padding:0 20px 28px;display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.card-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-h h2{font-size:14px;margin:0;letter-spacing:.06em}
+.card-h span{font-size:12px;color:var(--muted)}
+.card-b{padding:14px 16px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:5px;letter-spacing:.04em}
+.field input,.field select{width:100%;background:#0a0f1e;border:1px solid var(--line);border-radius:9px;color:#fff;padding:9px 10px;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.teamhead{display:flex;align-items:center;gap:8px;font-weight:900;font-size:13px;margin:16px 0 10px}
+.dot{width:10px;height:10px;border-radius:50%}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--panel2);color:#fff;border-radius:10px;padding:9px 13px;font-weight:700;cursor:pointer;font-size:13px}
+.btn.primary{background:var(--gold);color:#111;border-color:var(--gold)}
+.btn.blue{background:var(--blue2);border-color:var(--blue2)}
+.btn:active{transform:scale(.98)}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+
+/* preview */
+.previewWrap{background:#05070d;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.previewBar{padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--panel);border-bottom:1px solid var(--line)}
+.previewBar .btn{padding:7px 10px;font-size:12px;min-height:36px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:radial-gradient(800px 400px at 20% 0%,#1b2a52 0%,transparent 60%),radial-gradient(700px 400px at 90% 100%,#3a1220 0%,transparent 55%),linear-gradient(135deg,#0b1122,#070a14);overflow:hidden;font-family:"Rajdhani","Noto Sans JP",sans-serif}
+.stage.checker{background:repeating-conic-gradient(#222 0% 25%,#333 0% 50%) 50%/24px 24px}
+.stage.transparent{background:transparent}
+.scene{position:absolute;inset:0;display:none;padding:4.5%}
+.scene.active{display:flex;flex-direction:column}
+
+/* common overlay pieces */
+.tourney{text-align:center;letter-spacing:.28em;font-size:clamp(9px,1.4vw,14px);color:var(--gold2);font-weight:700;text-transform:uppercase}
+.vsBadge{width:56px;height:56px;border-radius:50%;background:var(--gold);color:#111;display:grid;place-items:center;font-weight:900;font-size:20px;margin:0 auto;border:3px solid #fff2}
+
+/* pickban */
+.pbMain{flex:1;display:grid;grid-template-columns:1fr 72px 1fr;gap:14px;align-items:center;margin-top:10px}
+@media(max-width:600px){.pbMain{grid-template-columns:1fr 44px 1fr;gap:8px}.vsBadge{width:40px;height:40px;font-size:15px}}
+.pickList{display:flex;flex-direction:column;gap:6px}
+.pick{display:flex;justify-content:space-between;gap:8px;background:linear-gradient(90deg,#0e2a3a,#0a1a2e);border:1px solid #1e4a5a;border-left:5px solid var(--blue);padding:8px 10px;border-radius:8px;font-weight:700;font-size:clamp(11px,1.6vw,16px)}
+.pick.red{background:linear-gradient(270deg,#3a1220,#1e0a14);border-color:#5a2333;border-left:1px solid #5a2333;border-right:5px solid var(--red);text-align:right;flex-direction:row-reverse}
+.pick em{font-style:normal;color:#ffffff90;font-size:.8em;font-weight:500}
+.banRow{display:flex;gap:4px;justify-content:space-between;margin-top:10px;min-width:0}
+.ban{flex:1;min-width:0;text-align:center;background:#00000070;border:1px dashed #ffffff35;color:#ffb3ba;padding:5px 2px;border-radius:6px;font-size:clamp(7px,1vw,11px);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appSwitch{display:flex;gap:8px;max-width:1280px;margin:14px auto 0;padding:0 20px}
+.appSwitch button{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:12px;cursor:pointer;font-weight:900;font-size:14px}
+.appSwitch button.active{background:var(--gold);color:#111;border-color:var(--gold)}
+.recTable{width:100%;border-collapse:collapse;font-size:12px}
+.recTable th,.recTable td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+.recTable input{width:100%;min-width:52px;background:#0a0f1e;border:1px solid var(--line);border-radius:6px;color:#fff;padding:6px;font-size:12px}
+.recScroll{overflow-x:auto}
+@media(max-width:600px){.banGrid{grid-template-columns:1fr!important}}
+.ban.blueBan{color:#a8e6e0;border-color:#2a6b66}
+
+/* scorebar */
+.scoreScene{justify-content:flex-end;padding:0}
+.scorebar{margin:0 3% 4%;background:#0a0f1ecc;border:1px solid #ffffff22;border-top:4px solid var(--gold);border-radius:12px;display:grid;grid-template-columns:1fr auto 1fr;overflow:hidden;backdrop-filter:blur(6px)}
+.sbTeam{padding:12px 14px;display:flex;align-items:center;gap:12px}
+.sbTeam.right{justify-content:flex-end;text-align:right}
+.sbLogo{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:18px;color:#fff;flex-shrink:0}
+.sbName{font-weight:900;font-size:clamp(14px,2.2vw,24px);line-height:1}
+.sbSub{font-size:clamp(9px,1.2vw,13px);color:var(--muted);font-weight:600;margin-top:3px}
+.sbMid{text-align:center;padding:10px 16px;background:#ffffff08;border-left:1px solid #ffffff15;border-right:1px solid #ffffff15;min-width:120px}
+.sbScore{font-size:clamp(20px,3vw,34px);font-weight:900;letter-spacing:.08em}
+.sbTime{color:var(--gold2);font-weight:700;font-size:13px;letter-spacing:.15em}
+.objectives{display:flex;gap:10px;justify-content:center;font-size:12px;color:#dbe2f0;margin-top:10px;flex-wrap:wrap}
+.objectives span{background:#ffffff10;padding:5px 9px;border-radius:999px;border:1px solid #ffffff15}
+
+/* result */
+.resultScene{align-items:center;justify-content:center;text-align:center}
+.victory{font-size:clamp(28px,6vw,64px);font-weight:900;letter-spacing:.12em;line-height:1;color:#fff;text-shadow:0 4px 30px #000}
+.victory span{color:var(--gold)}
+.resultScore{font-size:clamp(22px,4vw,44px);font-weight:900;margin:10px 0}
+.resultStats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.resultStats div{background:#ffffff10;border:1px solid #ffffff1f;padding:8px 12px;border-radius:10px;min-width:86px}
+.resultStats b{display:block;font-size:18px}
+.resultStats span{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+
+/* break */
+.breakScene{align-items:center;justify-content:center;text-align:center}
+.countdown{font-family:"Rajdhani",sans-serif;font-size:clamp(42px,9vw,96px);font-weight:700;line-height:1;letter-spacing:.04em;color:#fff}
+.breakTitle{font-size:clamp(20px,3.5vw,38px);font-weight:900;margin:0}
+.nextMatch{margin-top:14px;background:#ffffff10;border:1px solid #ffffff20;padding:10px 16px;border-radius:999px;font-weight:700;font-size:clamp(12px,1.6vw,16px)}
+
+/* bracket */
+.bracketGrid{flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:center;margin-top:12px}
+@media(max-width:600px){.bracketGrid{gap:8px}}
+.bCol h3{text-align:center;font-size:12px;letter-spacing:.18em;color:var(--muted);margin:0 0 8px}
+.bMatch{background:#0a0f1ed9;border:1px solid #ffffff22;border-radius:10px;padding:8px;margin-bottom:8px}
+.bMatch div{display:flex;justify-content:space-between;gap:8px;padding:5px 4px;font-weight:700;font-size:clamp(10px,1.4vw,15px)}
+.bMatch div+div{border-top:1px solid #ffffff14}
+.championBox{background:linear-gradient(180deg,#2a2110,#171106);border:1px solid var(--gold);border-radius:12px;padding:14px;text-align:center}
+.championBox b{font-size:clamp(14px,2vw,22px);color:var(--gold2)}
+
+/* sections below */
+.section{max-width:1280px;margin:0 auto;padding:0 20px 20px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:800px){.steps{grid-template-columns:1fr}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.step b{color:var(--gold)}
+.step p{color:var(--muted);font-size:13px;line-height:1.7;margin:6px 0 0}
+.obsLinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.obsLinks a{background:var(--panel2);border:1px solid var(--line);padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;color:#fff}
+footer{max-width:1280px;margin:0 auto;padding:6px 20px 30px;color:var(--muted);font-size:12px;line-height:1.7}
+
+/* overlay only */
+#overlayOnly{display:none;position:fixed;inset:0;align-items:center;justify-content:center;background:transparent}
+#overlayOnly .stage{width:100vw;height:100vh;aspect-ratio:auto;background:transparent}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="badge"><i></i> 公開版 ・ 誰でも使えます</div>
+    <h1>LoL 配信オーバーレイ <span>公開版</span></h1>
+    <p>ピックバン、スコアバー、試合結果、休憩画面、トーナメント表の5シーンをブラウザだけで編集できるオーバーレイと、試合結果を記録してCSV／Excelに書き出せるレコーダーの2つを、誰でも開いて使える公開版にしました。入力するとプレビューに即反映され、OBS用リンクには現在の入力内容が引き継がれます。</p>
+  </header>
+  <div class="appSwitch">
+    <button id="switchOverlay" class="active">🎬 配信オーバーレイ</button>
+    <button id="switchRecorder">📝 試合結果レコーダー</button>
+  </div>
+  <div id="overlayApp">
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-scene="pickban"><b>⚔️</b>ピックバン<small>Pick / Ban</small></button>
+    <button class="tab" data-scene="score"><b>📊</b>スコアバー<small>Score Bar</small></button>
+    <button class="tab" data-scene="result"><b>🏆</b>試合結果<small>Result</small></button>
+    <button class="tab" data-scene="break"><b>⏳</b>休憩画面<small>Break</small></button>
+    <button class="tab" data-scene="bracket"><b>🌿</b>トーナメント表<small>Bracket</small></button>
+  </nav>
+
+  <div class="layout">
+    <!-- EDITOR -->
+    <aside class="card">
+      <div class="card-h"><h2>✏️ エディタ</h2><span>入力＝即反映</span></div>
+      <div class="card-b">
+        <div class="field"><label>大会名 / イベント名</label><input data-bind="tourney" value="LoL COMMUNITY CUP 2026"></div>
+        <div class="grid2">
+          <div class="field"><label>パッチ</label><input data-bind="patch" value="Patch 26.x"></div>
+          <div class="field"><label>ゲーム時間（スコアバー用）</label><input data-bind="gameTime" value="28:46"></div>
+        </div>
+
+        <div class="teamhead"><span class="dot" style="background:var(--blue)"></span>ブルーチーム</div>
+        <div class="field"><label>チーム名</label><input data-bind="blueName" value="Dragon Five"></div>
+        <div class="grid3">
+          <div class="field"><label>シリーズ勝数</label><input type="number" data-bind="blueWins" value="1"></div>
+          <div class="field"><label>キル</label><input type="number" data-bind="blueKills" value="18"></div>
+          <div class="field"><label>ゴールド (k)</label><input data-bind="blueGold" value="52.4k"></div>
+          <div class="field"><label>タワー</label><input type="number" data-bind="blueTowers" value="7"></div>
+          <div class="field"><label>ドラゴン</label><input type="number" data-bind="blueDragons" value="3"></div>
+          <div class="field"><label>バロン</label><input type="number" data-bind="blueBarons" value="1"></div>
+        </div>
+
+        <div class="teamhead"><span class="dot" style="background:var(--red)"></span>レッドチーム</div>
+        <div class="field"><label>チーム名</label><input data-bind="redName" value="Shadow Nine"></div>
+        <div class="grid3">
+          <div class="field"><label>シリーズ勝数</label><input type="number" data-bind="redWins" value="0"></div>
+          <div class="field"><label>キル</label><input type="number" data-bind="redKills" value="11"></div>
+          <div class="field"><label>ゴールド (k)</label><input data-bind="redGold" value="46.1k"></div>
+          <div class="field"><label>タワー</label><input type="number" data-bind="redTowers" value="3"></div>
+          <div class="field"><label>ドラゴン</label><input type="number" data-bind="redDragons" value="1"></div>
+          <div class="field"><label>バロン</label><input type="number" data-bind="redBarons" value="0"></div>
+        </div>
+
+        <!-- pickban editor -->
+        <div data-editor="pickban">
+          <div class="teamhead">ピック（チャンピオン名）</div>
+          <div class="grid2" id="pickEditors"></div>
+          <div class="teamhead">バン（チャンピオン名）</div>
+          <div class="grid2" id="banEditors"></div>
+          <p class="hint">入力欄にチャンピオン名を入れるとピックバン画面に表示されます。候補が出るので英語名でも日本語名でもOKです。</p>
+        </div>
+
+        <!-- result editor -->
+        <div data-editor="result" style="display:none">
+          <div class="teamhead">試合結果</div>
+          <div class="field"><label>勝者</label>
+            <select data-bind="winner"><option value="blue">ブルーチーム</option><option value="red">レッドチーム</option></select>
+          </div>
+          <div class="field"><label>MVP / 注目選手（任意）</label><input data-bind="mvp" value="Player1 — サイオン 8/3/14"></div>
+          <div class="field"><label>結果画面のサブタイトル</label><input data-bind="resultSub" value="Game 2 ・ 28:46 で決着"></div>
+        </div>
+
+        <!-- break editor -->
+        <div data-editor="break" style="display:none">
+          <div class="teamhead">休憩画面</div>
+          <div class="field"><label>見出し</label><input data-bind="breakTitle" value="まもなく次の試合が始まります"></div>
+          <div class="field"><label>サブタイトル</label><input data-bind="breakSub" value="配信はこのままお待ちください"></div>
+          <div class="field"><label>次の試合</label><input data-bind="nextMatch" value="Next: Dragon Five vs Shadow Nine — Game 3"></div>
+          <div class="field"><label>カウントダウン（分）</label><input type="number" data-bind="breakMinutes" value="5" min="0" max="120"></div>
+          <div class="btnrow">
+            <button class="btn primary" id="cdStart">▶ カウントダウン開始</button>
+            <button class="btn" id="cdPause">⏸ 一時停止</button>
+            <button class="btn" id="cdReset">↺ リセット</button>
+          </div>
+        </div>
+
+        <!-- bracket editor -->
+        <div data-editor="bracket" style="display:none">
+          <div class="teamhead">トーナメント表</div>
+          <div id="bracketEditors"></div>
+          <div class="field"><label>優勝チーム表示（決勝入力から自動表示）</label><input data-bind="championNote" value="優勝チームは決勝の勝者として表示されます"></div>
+        </div>
+
+        <div class="teamhead">見た目</div>
+        <div class="grid2">
+          <div class="field"><label>アクセントカラー</label><input type="color" id="accentPicker" value="#c8aa6e" style="padding:4px;height:42px"></div>
+          <div class="field"><label>プレビュー背景</label>
+            <select id="bgMode"><option value="dark">ダーク（通常）</option><option value="checker">透過チェック</option><option value="transparent">透明</option></select>
+          </div>
+        </div>
+
+        <div class="btnrow">
+          <button class="btn blue" id="fillSample">サンプルを入れる</button>
+          <button class="btn" id="swapTeams">⇄ チーム入替</button>
+          <button class="btn" id="resetAll">リセット</button>
+        </div>
+        <p class="hint" style="margin-top:10px">この公開版はブラウザ内だけで動作します。ページを閉じると入力内容はリセットされます。配信中はこのタブを開いたままにしてください。</p>
+      </div>
+    </aside>
+
+    <!-- PREVIEW -->
+    <section class="previewWrap">
+      <div class="previewBar">
+        <strong style="font-size:13px">👀 プレビュー <span style="color:var(--muted);font-weight:500" id="previewLabel">ピックバン</span></strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="?mode=overlay&scene=pickban" target="_blank" rel="noopener">OBS用: ピックバン ↗</a>
+          <a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="?mode=overlay&scene=score" target="_blank" rel="noopener">OBS用: スコア ↗</a>
+          <a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="?mode=overlay&scene=result" target="_blank" rel="noopener">OBS用: 結果 ↗</a>
+          <a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="?mode=overlay&scene=break" target="_blank" rel="noopener">OBS用: 休憩 ↗</a>
+          <a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="?mode=overlay&scene=bracket" target="_blank" rel="noopener">OBS用: 表 ↗</a>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <!-- PICKBAN -->
+        <div class="scene active" data-view="pickban">
+          <div class="tourney" data-out="tourney"></div>
+          <div class="pbMain">
+            <div class="pickList" id="bluePicksView"></div>
+            <div><div class="vsBadge">VS</div><div style="text-align:center;margin-top:8px;font-weight:700;color:var(--muted);font-size:12px" data-out="patch"></div></div>
+            <div class="pickList" id="redPicksView"></div>
+          </div>
+          <div class="banGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="banRow" id="blueBansView"></div>
+            <div class="banRow" id="redBansView"></div>
+          </div>
+        </div>
+        <!-- SCORE -->
+        <div class="scene scoreScene" data-view="score">
+          <div style="padding:4% 4% 0">
+            <div class="tourney" data-out="tourney"></div>
+            <div class="objectives">
+              <span>🐉 ドラゴン <b data-out="blueDragons"></b> — <b data-out="redDragons"></b></span>
+              <span>👑 バロン <b data-out="blueBarons"></b> — <b data-out="redBarons"></b></span>
+              <span>🏰 タワー <b data-out="blueTowers"></b> — <b data-out="redTowers"></b></span>
+            </div>
+          </div>
+          <div class="scorebar">
+            <div class="sbTeam"><div class="sbLogo" style="background:linear-gradient(135deg,var(--blue2),var(--blue))" data-out="blueInit">B</div><div><div class="sbName" data-out="blueName"></div><div class="sbSub"><span data-out="blueKills"></span> Kills ・ <span data-out="blueGold"></span></div></div></div>
+            <div class="sbMid"><div class="sbScore"><span data-out="blueWins"></span> — <span data-out="redWins"></span></div><div class="sbTime" data-out="gameTime"></div></div>
+            <div class="sbTeam right"><div><div class="sbName" data-out="redName"></div><div class="sbSub"><span data-out="redKills"></span> Kills ・ <span data-out="redGold"></span></div></div><div class="sbLogo" style="background:linear-gradient(135deg,#8b1e2d,var(--red))" data-out="redInit">R</div></div>
+          </div>
+        </div>
+        <!-- RESULT -->
+        <div class="scene resultScene" data-view="result">
+          <div class="tourney" data-out="tourney"></div>
+          <div class="victory" id="victoryText">VICTORY</div>
+          <div class="resultScore"><span data-out="blueName"></span> &nbsp;<span data-out="blueWins"></span> — <span data-out="redWins"></span>&nbsp; <span data-out="redName"></span></div>
+          <div style="color:var(--muted);font-weight:700" data-out="resultSub"></div>
+          <div class="resultStats">
+            <div><b><span data-out="blueKills"></span> / <span data-out="redKills"></span></b><span>KILLS</span></div>
+            <div><b><span data-out="blueGold"></span> / <span data-out="redGold"></span></b><span>GOLD</span></div>
+            <div><b><span data-out="blueTowers"></span> / <span data-out="redTowers"></span></b><span>TOWERS</span></div>
+            <div><b data-out="gameTime"></b><span>GAME TIME</span></div>
+          </div>
+          <div class="nextMatch">⭐ MVP: <span data-out="mvp"></span></div>
+        </div>
+        <!-- BREAK -->
+        <div class="scene breakScene" data-view="break">
+          <div class="tourney" data-out="tourney"></div>
+          <h2 class="breakTitle" data-out="breakTitle" style="margin-top:12px"></h2>
+          <p style="color:var(--muted);font-weight:700;margin:6px 0 0" data-out="breakSub"></p>
+          <div class="countdown" id="countdownView">05:00</div>
+          <div class="nextMatch" data-out="nextMatch"></div>
+          <div style="margin-top:12px;color:var(--muted);font-weight:700"><span data-out="blueName"></span> &nbsp;<span data-out="blueWins"></span> — <span data-out="redWins"></span>&nbsp; <span data-out="redName"></span></div>
+        </div>
+        <!-- BRACKET -->
+        <div class="scene" data-view="bracket">
+          <div class="tourney" data-out="tourney"></div>
+          <div style="text-align:center;font-weight:900;font-size:clamp(16px,2.4vw,26px);margin-top:6px">トーナメント表</div>
+          <div class="bracketGrid" id="bracketView"></div>
+        </div>
+      </div>
+      <div style="padding:12px 14px;background:var(--panel)">
+        <p class="hint" style="margin:0">💡 OBS用リンクを開くと、<b style="color:#fff">現在の入力内容を引き継いだ状態で</b>そのシーンだけが全画面表示されます。入力を変えたら、リンクを押し直して新しいリンクをOBSに貼り直してください。</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="section">
+    <h2 style="font-size:18px;margin:0 0 12px">OBSへの出し方（3ステップ）</h2>
+    <div class="steps">
+      <div class="step"><b>STEP 1 — このページで作る</b><p>チーム名、スコア、ピック／バンを入力して、使いたいシーンのタブを選びます。プレビューで見た目を確認してください。</p></div>
+      <div class="step"><b>STEP 2 — OBSに追加する</b><p>使いたいシーンの「OBS用」リンクを押して開き、そのリンクをOBSの「ソース」→「＋」→「ブラウザ」に貼り付けます。幅 1920 / 高さ 1080 がおすすめです。リンクには現在の入力内容が含まれています。</p></div>
+      <div class="step"><b>STEP 3 — 試合中に更新する</b><p>試合が進んだらこのタブでキル・ゴールド・タワーを書き換え、OBS用リンクを押し直して、OBS側のURLを新しいリンクに貼り直します。同じタブでプレビューだけを見せる場合は、ウィンドウキャプチャでも使えます。</p></div>
+    </div>
+    <div class="card" style="margin-top:12px"><div class="card-b">
+      <strong style="font-size:13px">シーン別リンク（別タブで全画面表示）</strong>
+      <div class="obsLinks">
+        <a href="?mode=overlay&scene=pickban" target="_blank" rel="noopener">ピックバンだけ表示 ↗</a>
+        <a href="?mode=overlay&scene=score" target="_blank" rel="noopener">スコアバーだけ表示 ↗</a>
+        <a href="?mode=overlay&scene=result" target="_blank" rel="noopener">試合結果だけ表示 ↗</a>
+        <a href="?mode=overlay&scene=break" target="_blank" rel="noopener">休憩画面だけ表示 ↗</a>
+        <a href="?mode=overlay&scene=bracket" target="_blank" rel="noopener">トーナメント表だけ表示 ↗</a>
+      </div>
+      <p class="hint">シーン別リンクにも現在の入力内容が引き継がれます。入力を変えた場合は、リンクを押し直してください。</p>
+    </div></div>
+  </section>
+  </div><!-- /overlayApp -->
+
+  <!-- RECORDER APP -->
+  <div id="recorderApp" style="display:none">
+    <section class="section" style="padding-top:18px">
+      <h2 style="font-size:20px;margin:0 0 6px">📝 LoL 試合結果レコーダー <span style="color:var(--gold)">公開版</span></h2>
+      <p class="hint" style="margin:0 0 14px">試合結果のスクリーンショットを見ながら10人分の成績を入力し、確認してから記録できます。記録した試合は履歴と集計で確認でき、CSV／Excel用ファイルに書き出せます。スクショ画像はこのブラウザ内でのみ表示され、外部に送信されません。</p>
+      <div class="card" style="margin-bottom:12px"><div class="card-b">
+        <div class="grid2">
+          <div class="field"><label>試合メモ / 対戦カード</label><input id="recTitle" value="Dragon Five vs Shadow Nine"></div>
+          <div class="field"><label>試合時間</label><input id="recDuration" value="28:46"></div>
+          <div class="field"><label>勝者</label><select id="recWinner"><option value="blue">ブルーチーム勝利</option><option value="red">レッドチーム勝利</option></select></div>
+          <div class="field"><label>スクリーンショット（任意・プレビュー表示のみ）</label><input type="file" id="recShot" accept="image/*"></div>
+        </div>
+        <img id="recShotPreview" alt="アップロードした試合結果スクリーンショットのプレビュー" style="display:none;max-width:100%;border-radius:10px;border:1px solid var(--line);margin-top:8px">
+        <div class="teamhead"><span class="dot" style="background:var(--blue)"></span>ブルーチーム（5人）</div>
+        <div class="recScroll"><table class="recTable"><thead><tr><th>サモナー名</th><th>チャンピオン</th><th>K</th><th>D</th><th>A</th><th>CS</th><th>ゴールド</th><th>ダメージ</th><th>ビジョン</th></tr></thead><tbody id="recBlueBody"></tbody></table></div>
+        <div class="teamhead"><span class="dot" style="background:var(--red)"></span>レッドチーム（5人）</div>
+        <div class="recScroll"><table class="recTable"><thead><tr><th>サモナー名</th><th>チャンピオン</th><th>K</th><th>D</th><th>A</th><th>CS</th><th>ゴールド</th><th>ダメージ</th><th>ビジョン</th></tr></thead><tbody id="recRedBody"></tbody></table></div>
+        <div class="btnrow">
+          <button class="btn primary" id="recAdd">✓ この試合を記録する</button>
+          <button class="btn" id="recSample">サンプルを入れる</button>
+          <button class="btn" id="recClearForm">入力をクリア</button>
+        </div>
+        <p class="hint" id="recMsg" style="margin-top:8px"></p>
+      </div></div>
+
+      <div class="card" style="margin-bottom:12px"><div class="card-h"><h2>📚 記録した試合</h2><span id="recCount">0試合</span></div><div class="card-b">
+        <div id="recHistory"><p class="hint">まだ記録がありません。上のフォームから1試合記録すると、ここにスコアボードが表示されます。この公開版では記録はこのタブを開いている間だけ保持されます。</p></div>
+        <div class="btnrow">
+          <button class="btn blue" id="recCsv">⬇ 全試合をCSVで書き出す</button>
+          <button class="btn" id="recExcel">⬇ Excel用ファイルで書き出す</button>
+        </div>
+      </div></div>
+
+      <div class="card"><div class="card-h"><h2>📈 集計</h2><span>サモナー別 / チャンピオン別</span></div><div class="card-b"><div id="recStats"><p class="hint">記録が増えると、サモナー別・チャンピオン別の勝率とKDAがここに表示されます。</p></div></div></div>
+    </section>
+  </div>
+
+  <footer>LoL 配信オーバーレイ 公開版 — League of Legends の非公式ファンメイドツールです。Riot Games とは関係ありません。チャンピオン名は配信表示用に入力するテキストです。</footer>
+</div>
+
+<!-- overlay only mode -->
+<div id="overlayOnly"><div class="stage" id="overlayStage"></div></div>
+
+<datalist id="champList">
+  <option value="サイオン"></option><option value="ティーモ"></option><option value="イブリン"></option><option value="コグ＝マウ"></option><option value="ニーラ"></option>
+  <option value="アーリ"></option><option value="ヤスオ"></option><option value="ヨネ"></option><option value="リー・シン"></option><option value="ルシアン"></option>
+  <option value="カイ＝サ"></option><option value="ジンクス"></option><option value="スレッシュ"></option><option value="レオナ"></option><option value="オリアナ"></option>
+  <option value="アジール"></option><option value="シンドラ"></option><option value="グレイブス"></option><option value="カミール"></option><option value="フィオラ"></option>
+  <option value="レネクトン"></option><option value="セジュアニ"></option><option value="ザック"></option><option value="エズリアル"></option><option value="アフェリオス"></option>
+  <option value="Ahri"></option><option value="Yasuo"></option><option value="Lee Sin"></option><option value="Sion"></option><option value="Teemo"></option><option value="Jinx"></option><option value="Thresh"></option>
+</datalist>
+
+<script>
+var state={
+  tourney:"LoL COMMUNITY CUP 2026",patch:"Patch 26.x",gameTime:"28:46",
+  blueName:"Dragon Five",redName:"Shadow Nine",
+  blueWins:1,redWins:0,blueKills:18,redKills:11,blueGold:"52.4k",redGold:"46.1k",
+  blueTowers:7,redTowers:3,blueDragons:3,redDragons:1,blueBarons:1,redBarons:0,
+  winner:"blue",mvp:"Player1 — サイオン 8/3/14",resultSub:"Game 2 ・ 28:46 で決着",
+  breakTitle:"まもなく次の試合が始まります",breakSub:"配信はこのままお待ちください",nextMatch:"Next: Dragon Five vs Shadow Nine — Game 3",breakMinutes:5,
+  championNote:"", bluePicks:["サイオン","リー・シン","アーリ","カイ＝サ","スレッシュ"],redPicks:["レネクトン","グレイブス","アジール","ジンクス","レオナ"],
+  blueBans:["ヤスオ","ヨネ","セジュアニ","シンドラ","エズリアル"],redBans:["フィオラ","カミール","オリアナ","ルシアン","ザック"],
+  bracket:[
+    {label:"準決勝 1",a:"Dragon Five",b:"Iron Wolves",sa:2,sb:0},
+    {label:"準決勝 2",a:"Shadow Nine",b:"Storm Owls",sa:2,sb:1},
+    {label:"決勝",a:"Dragon Five",b:"Shadow Nine",sa:0,sb:0}
+  ]
+};
+var roles=["TOP","JG","MID","ADC","SUP"];
+var currentScene="pickban";
+var cdTotal=300, cdLeft=300, cdTimer=null, cdRunning=false;
+
+function $(s,r){return (r||document).querySelector(s)} function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+
+function buildEditors(){
+  var pe=$("#pickEditors"), be=$("#banEditors"); pe.innerHTML=""; be.innerHTML="";
+  ["blue","red"].forEach(function(side){
+    for(var i=0;i<5;i++){
+      (function(side,i){
+        var d=document.createElement("div"); d.className="field";
+        d.innerHTML='<label>'+(side==="blue"?"ブルー":"レッド")+' '+roles[i]+' ピック</label><input list="champList" data-pick="'+side+'" data-idx="'+i+'" value="'+esc(state[side+"Picks"][i])+'">';
+        pe.appendChild(d);
+        var b=document.createElement("div"); b.className="field";
+        b.innerHTML='<label>'+(side==="blue"?"ブルー":"レッド")+' バン '+(i+1)+'</label><input list="champList" data-ban="'+side+'" data-idx="'+i+'" value="'+esc(state[side+"Bans"][i])+'">';
+        be.appendChild(b);
+      })(side,i);
+    }
+  });
+  $$("input[data-pick]").forEach(function(inp){inp.addEventListener("input",function(){state[inp.getAttribute("data-pick")+"Picks"][+inp.getAttribute("data-idx")]=inp.value;render();})});
+  $$("input[data-ban]").forEach(function(inp){inp.addEventListener("input",function(){state[inp.getAttribute("data-ban")+"Bans"][+inp.getAttribute("data-idx")]=inp.value;render();})});
+  // bracket editors
+  var br=$("#bracketEditors"); br.innerHTML="";
+  state.bracket.forEach(function(m,idx){
+    var wrap=document.createElement("div"); wrap.style.marginBottom="12px"; wrap.style.background="#0a0f1e"; wrap.style.border="1px solid var(--line)"; wrap.style.borderRadius="10px"; wrap.style.padding="10px";
+    wrap.innerHTML='<div style="font-weight:800;font-size:12px;margin-bottom:8px">'+m.label+'</div>'+
+      '<div class="grid2"><div class="field" style="margin:0"><label>チームA</label><input data-br="a" data-idx="'+idx+'" value="'+esc(m.a)+'"></div><div class="field" style="margin:0"><label>チームB</label><input data-br="b" data-idx="'+idx+'" value="'+esc(m.b)+'"></div></div>'+
+      '<div class="grid2" style="margin-top:8px"><div class="field" style="margin:0"><label>スコアA</label><input type="number" data-br="sa" data-idx="'+idx+'" value="'+m.sa+'"></div><div class="field" style="margin:0"><label>スコアB</label><input type="number" data-br="sb" data-idx="'+idx+'" value="'+m.sb+'"></div></div>';
+    br.appendChild(wrap);
+  });
+  $$("input[data-br]").forEach(function(inp){inp.addEventListener("input",function(){var k=inp.getAttribute("data-br"); var v=inp.value; if(k==="sa"||k==="sb") v=parseInt(v||"0",10); state.bracket[+inp.getAttribute("data-idx")][k]=v; render();})});
+}
+
+function render(){
+  $$("[data-out]").forEach(function(el){var k=el.getAttribute("data-out"); if(state[k]!=null) el.textContent=state[k];});
+  $$("[data-out='blueInit']").forEach(function(el){el.textContent=(state.blueName||"B").trim().charAt(0).toUpperCase()});
+  $$("[data-out='redInit']").forEach(function(el){el.textContent=(state.redName||"R").trim().charAt(0).toUpperCase()});
+  // picks
+  function pickHTML(side){return state[side+"Picks"].map(function(c,i){return '<div class="pick '+(side==="red"?"red":"")+'"><span>'+esc(c||"—")+'</span><em>'+roles[i]+'</em></div>'}).join("")}
+  $("#bluePicksView").innerHTML=pickHTML("blue"); $("#redPicksView").innerHTML=pickHTML("red");
+  $("#blueBansView").innerHTML=state.blueBans.map(function(c){return '<div class="ban blueBan">🚫 '+esc(c||"—")+'</div>'}).join("");
+  $("#redBansView").innerHTML=state.redBans.map(function(c){return '<div class="ban">🚫 '+esc(c||"—")+'</div>'}).join("");
+  // victory
+  var wName=state.winner==="blue"?state.blueName:state.redName;
+  $("#victoryText").innerHTML='<span>🏆</span> '+esc(wName||"")+' <span>VICTORY</span>';
+  // bracket view
+  var finalM=state.bracket[2]; var champ="-"; if(finalM && (finalM.sa||finalM.sb)){ champ=finalM.sa>finalM.sb?finalM.a:(finalM.sb>finalM.sa?finalM.b:"-"); }
+  var cols=[ [state.bracket[0],state.bracket[1]], [state.bracket[2]], [] ];
+  var html="";
+  html+='<div class="bCol"><h3>準決勝</h3>'+cols[0].map(matchHTML).join("")+'</div>';
+  html+='<div class="bCol"><h3>決勝</h3>'+cols[1].map(matchHTML).join("")+'</div>';
+  html+='<div class="bCol"><h3>優勝</h3><div class="championBox">🏆<br><b>'+esc(champ)+'</b><div style="font-size:11px;color:var(--muted);margin-top:4px">CHAMPION</div></div></div>';
+  $("#bracketView").innerHTML=html;
+  function matchHTML(m){ if(!m) return ""; return '<div class="bMatch"><div><span>'+esc(m.a)+'</span><span>'+esc(m.sa)+'</span></div><div><span>'+esc(m.b)+'</span><span>'+esc(m.sb)+'</span></div></div>'; }
+  updateCountdownView();
+  if(typeof updateObsLinks==="function") updateObsLinks();
+}
+function fmt(s){s=Math.max(0,s); var m=Math.floor(s/60), sec=s%60; return (m<10?"0":"")+m+":"+(sec<10?"0":"")+sec}
+function updateCountdownView(){var el=$("#countdownView"); if(el) el.textContent=fmt(cdLeft); var ov=document.querySelector("#overlayStage .countdown"); if(ov) ov.textContent=fmt(cdLeft);}
+
+// bindings
+$$("input[data-bind],select[data-bind]").forEach(function(inp){
+  inp.addEventListener("input",function(){var k=inp.getAttribute("data-bind"); var v=inp.value; if(inp.type==="number") v=parseInt(v||"0",10); state[k]=v; if(k==="breakMinutes"){cdTotal=cdLeft=(parseInt(v||"0",10)*60); } render();});
+  inp.addEventListener("change",function(){var k=inp.getAttribute("data-bind"); state[k]=inp.value; render();});
+});
+
+// tabs
+var labels={pickban:"ピックバン",score:"スコアバー",result:"試合結果",break:"休憩画面",bracket:"トーナメント表"};
+$$("#tabs .tab").forEach(function(tab){tab.addEventListener("click",function(){setScene(tab.getAttribute("data-scene"))})});
+function setScene(name){
+  currentScene=name;
+  $$("#tabs .tab").forEach(function(t){t.classList.toggle("active",t.getAttribute("data-scene")===name)});
+  $$(".scene").forEach(function(s){s.classList.toggle("active",s.getAttribute("data-view")===name)});
+  $$("[data-editor]").forEach(function(e){e.style.display=e.getAttribute("data-editor")===name?"block":"none"});
+  $("#previewLabel").textContent=labels[name]||name;
+  render();
+}
+
+// controls
+$("#accentPicker").addEventListener("input",function(e){document.documentElement.style.setProperty("--accent",e.target.value); document.documentElement.style.setProperty("--gold",e.target.value);});
+$("#bgMode").addEventListener("change",function(e){var st=$("#stage"); st.classList.remove("checker","transparent"); if(e.target.value!=="dark") st.classList.add(e.target.value);});
+$("#swapTeams").addEventListener("click",function(){
+  ["Name","Wins","Kills","Gold","Towers","Dragons","Barons","Picks","Bans"].forEach(function(k){var a=state["blue"+k]; state["blue"+k]=state["red"+k]; state["red"+k]=a;});
+  // rebind inputs values
+  $$("input[data-bind],select[data-bind]").forEach(function(inp){var k=inp.getAttribute("data-bind"); if(state[k]!=null) inp.value=state[k];});
+  buildEditors(); render();
+});
+$("#resetAll").addEventListener("click",function(){location.reload();});
+$("#fillSample").addEventListener("click",function(){
+  state.blueKills=18; state.redKills=11; state.gameTime="28:46";
+  $$("input[data-bind]").forEach(function(inp){var k=inp.getAttribute("data-bind"); if(state[k]!=null) inp.value=state[k];}); render();
+});
+// countdown
+$("#cdStart").addEventListener("click",function(){ if(cdRunning) return; cdRunning=true; cdTimer=setInterval(function(){ if(cdLeft>0){cdLeft--; updateCountdownView();} else {clearInterval(cdTimer); cdRunning=false;} },1000); });
+$("#cdPause").addEventListener("click",function(){cdRunning=false; if(cdTimer) clearInterval(cdTimer);});
+$("#cdReset").addEventListener("click",function(){cdRunning=false; if(cdTimer) clearInterval(cdTimer); cdLeft=cdTotal; updateCountdownView();});
+
+// OBS links carry current state in the URL hash
+function encodedState(){ try{ return encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(state))))); }catch(e){ return ""; } }
+function updateObsLinks(){
+  var h="#s="+encodedState();
+  $$('a[href*="mode=overlay"]').forEach(function(a){ var base=a.getAttribute("href").split("#")[0]; a.setAttribute("href", base+h); });
+}
+function applyHashState(){
+  if(location.hash && location.hash.indexOf("#s=")===0){
+    try{ var obj=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3)))))); for(var k in obj) state[k]=obj[k]; }catch(e){}
+  }
+}
+
+// app switcher
+$("#switchOverlay").addEventListener("click",function(){ $("#overlayApp").style.display="block"; $("#recorderApp").style.display="none"; $("#switchOverlay").classList.add("active"); $("#switchRecorder").classList.remove("active"); });
+$("#switchRecorder").addEventListener("click",function(){ $("#overlayApp").style.display="none"; $("#recorderApp").style.display="block"; $("#switchRecorder").classList.add("active"); $("#switchOverlay").classList.remove("active"); });
+
+// recorder
+var recMatches=[];
+function recRows(tbodyId,side){
+  var tb=$(tbodyId); if(!tb) return; tb.innerHTML="";
+  for(var i=0;i<5;i++){ var tr=document.createElement("tr");
+    tr.innerHTML='<td><input data-rec="'+side+'" data-f="name" data-i="'+i+'" placeholder="Summoner"></td><td><input list="champList" data-rec="'+side+'" data-f="champ" data-i="'+i+'" placeholder="Champion"></td><td><input type="number" data-rec="'+side+'" data-f="k" data-i="'+i+'" value="0"></td><td><input type="number" data-rec="'+side+'" data-f="d" data-i="'+i+'" value="0"></td><td><input type="number" data-rec="'+side+'" data-f="a" data-i="'+i+'" value="0"></td><td><input type="number" data-rec="'+side+'" data-f="cs" data-i="'+i+'" value="0"></td><td><input type="number" data-rec="'+side+'" data-f="gold" data-i="'+i+'" value="0"></td><td><input type="number" data-rec="'+side+'" data-f="dmg" data-i="'+i+'" value="0"></td><td><input type="number" data-rec="'+side+'" data-f="vis" data-i="'+i+'" value="0"></td>';
+    tb.appendChild(tr);
+  }
+}
+function readRecSide(side){
+  var out=[]; for(var i=0;i<5;i++){ var o={}; $$("input[data-rec='"+side+"'][data-i='"+i+"']").forEach(function(inp){ var f=inp.getAttribute("data-f"); o[f]=(f==="name"||f==="champ")?inp.value:parseInt(inp.value||"0",10); }); out.push(o); } return out;
+}
+function renderRec(){
+  $("#recCount").textContent=recMatches.length+"試合";
+  var h=$("#recHistory");
+  if(!recMatches.length){ h.innerHTML='<p class="hint">まだ記録がありません。上のフォームから1試合記録すると、ここにスコアボードが表示されます。この公開版では記録はこのタブを開いている間だけ保持されます。</p>'; }
+  else{
+    h.innerHTML=recMatches.map(function(m,idx){
+      function rows(players,win){ return players.map(function(p){ return '<tr><td>'+esc(p.name||"-")+'</td><td>'+esc(p.champ||"-")+'</td><td>'+p.k+'/'+p.d+'/'+p.a+'</td><td>'+p.cs+'</td><td>'+p.gold+'</td><td>'+p.dmg+'</td><td>'+p.vis+'</td></tr>'; }).join(""); }
+      return '<div style="margin-bottom:14px"><strong>'+esc(m.title)+' ・ '+(m.winner==="blue"?"ブルー勝利":"レッド勝利")+' ・ '+esc(m.duration)+'</strong> <button class="btn" data-delrec="'+idx+'" style="padding:4px 8px;min-height:32px;font-size:12px">削除</button><div class="recScroll"><table class="recTable"><thead><tr><th>サモナー</th><th>チャンピオン</th><th>K/D/A</th><th>CS</th><th>Gold</th><th>DMG</th><th>Vision</th></tr></thead><tbody>'+rows(m.blue)+rows(m.red)+'</tbody></table></div></div>';
+    }).join("");
+    $$("button[data-delrec]").forEach(function(b){ b.addEventListener("click",function(){ recMatches.splice(+b.getAttribute("data-delrec"),1); renderRec(); }); });
+  }
+  // stats
+  var agg={};
+  recMatches.forEach(function(m){ [["blue",m.blue],["red",m.red]].forEach(function(pair){ var win=(m.winner===pair[0]); pair[1].forEach(function(p){ if(!p.name) return; var key=p.name+" / "+(p.champ||"-"); if(!agg[key]) agg[key]={g:0,w:0,k:0,d:0,a:0}; agg[key].g++; if(win) agg[key].w++; agg[key].k+=p.k; agg[key].d+=p.d; agg[key].a+=p.a; }); }); });
+  var keys=Object.keys(agg);
+  $("#recStats").innerHTML=keys.length? '<div class="recScroll"><table class="recTable"><thead><tr><th>サモナー / チャンピオン</th><th>試合</th><th>勝率</th><th>平均KDA</th></tr></thead><tbody>'+keys.map(function(key){ var s=agg[key]; var kda=((s.k+s.a)/Math.max(1,s.d)).toFixed(2); return '<tr><td>'+esc(key)+'</td><td>'+s.g+'</td><td>'+Math.round(s.w/s.g*100)+'% ('+s.w+'勝)</td><td>'+kda+' ('+(s.k/s.g).toFixed(1)+'/'+(s.d/s.g).toFixed(1)+'/'+(s.a/s.g).toFixed(1)+')</td></tr>'; }).join("")+'</tbody></table></div>' : '<p class="hint">記録が増えると、サモナー別・チャンピオン別の勝率とKDAがここに表示されます。</p>';
+}
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function downloadFile(name,content,type){ var blob=new Blob([content],{type:type}); var url=URL.createObjectURL(blob); var a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url)},500); }
+function recToCSV(){
+  var lines=["match,title,winner,duration,team,summoner,champion,k,d,a,cs,gold,damage,vision"];
+  recMatches.forEach(function(m,idx){ [["blue",m.blue],["red",m.red]].forEach(function(pair){ pair[1].forEach(function(p){ lines.push([idx+1,'"'+String(m.title).replace(/"/g,'""')+'"',m.winner,m.duration,pair[0],'"'+String(p.name||"").replace(/"/g,'""')+'"','"'+String(p.champ||"").replace(/"/g,'""')+'"',p.k,p.d,p.a,p.cs,p.gold,p.dmg,p.vis].join(",")); }); }); });
+  return "\uFEFF"+lines.join("\n");
+}
+if($("#recAdd")){
+  recRows("#recBlueBody","blue"); recRows("#recRedBody","red");
+  $("#recShot").addEventListener("change",function(e){ var f=e.target.files&&e.target.files[0]; if(!f) return; var img=$("#recShotPreview"); img.src=URL.createObjectURL(f); img.style.display="block"; });
+  $("#recAdd").addEventListener("click",function(){ recMatches.push({title:$("#recTitle").value,winner:$("#recWinner").value,duration:$("#recDuration").value,blue:readRecSide("blue"),red:readRecSide("red")}); $("#recMsg").textContent="✓ 記録しました。下の「記録した試合」と「集計」に反映されています。"; renderRec(); });
+  $("#recClearForm").addEventListener("click",function(){ recRows("#recBlueBody","blue"); recRows("#recRedBody","red"); $("#recMsg").textContent=""; });
+  $("#recSample").addEventListener("click",function(){
+    var sampleB=[["Player1","サイオン",8,3,14],["Player2","リー・シン",5,4,11],["Player3","アーリ",7,2,9],["Player4","カイ＝サ",9,3,8],["Player5","スレッシュ",1,4,18]];
+    var sampleR=[["Enemy1","レネクトン",4,6,5],["Enemy2","グレイブス",6,5,6],["Enemy3","アジール",5,5,7],["Enemy4","ジンクス",6,6,5],["Enemy5","レオナ",0,7,11]];
+    function fill(side,data){ data.forEach(function(row,i){ $$("input[data-rec='"+side+"'][data-i='"+i+"']").forEach(function(inp){ var f=inp.getAttribute("data-f"); if(f==="name") inp.value=row[0]; else if(f==="champ") inp.value=row[1]; else if(f==="k") inp.value=row[2]; else if(f==="d") inp.value=row[3]; else if(f==="a") inp.value=row[4]; else if(f==="cs") inp.value=180+i*15; else if(f==="gold") inp.value=11000+i*600; else if(f==="dmg") inp.value=15000+i*2000; else if(f==="vis") inp.value=20+i*3; }); }); }
+    fill("blue",sampleB); fill("red",sampleR);
+  });
+  $("#recCsv").addEventListener("click",function(){ if(!recMatches.length){ $("#recMsg").textContent="書き出す記録がありません。まず1試合記録してください。"; return; } downloadFile("lol-matches.csv",recToCSV(),"text/csv;charset=utf-8"); });
+  $("#recExcel").addEventListener("click",function(){ if(!recMatches.length){ $("#recMsg").textContent="書き出す記録がありません。まず1試合記録してください。"; return; } downloadFile("lol-matches.xls",recToCSV(),"application/vnd.ms-excel"); });
+  renderRec();
+}
+
+// overlay mode
+(function(){
+  var params=new URLSearchParams(location.search);
+  if(params.get("mode")==="overlay"){
+    applyHashState();
+    document.body.classList.add("overlay-mode");
+    var sc=params.get("scene")||"score"; currentScene=sc;
+    buildEditors(); render();
+    var src=document.querySelector('.scene[data-view="'+sc+'"]');
+    var stage=$("#overlayStage");
+    if(src){ var clone=src.cloneNode(true); clone.classList.add("active"); clone.style.display="flex"; stage.appendChild(clone); }
+    setInterval(updateCountdownView,500);
+  }
+})();
+
+buildEditors(); render(); if(typeof updateObsLinks==="function") updateObsLinks();
+cdTotal=cdLeft=state.breakMinutes*60; updateCountdownView();
+</script>
+</body>
+</html>
