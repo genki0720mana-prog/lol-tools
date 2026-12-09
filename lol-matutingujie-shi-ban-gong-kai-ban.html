@@ -1,0 +1,2288 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>LoL マッチング掲示板 公開版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#edf1f5;
+    --bg-2:#e2e8ef;
+    --surface:#ffffff;
+    --surface-2:#f6f8fa;
+    --ink:#0d1b2e;
+    --ink-2:#42536b;
+    --ink-3:#7a8aa0;
+    --line:#d3dde8;
+    --line-strong:#b9c8d9;
+    --gold:#a9852f;
+    --gold-bright:#c8aa6e;
+    --gold-bg:#fdf6e3;
+    --teal:#0a7d8c;
+    --teal-bg:#e6f6f7;
+    --navy:#0a1a33;
+    --navy-2:#12294d;
+    --danger:#b42318;
+    --danger-bg:#fef2f2;
+    --success:#067647;
+    --success-bg:#ecfdf3;
+    --shadow:0 1px 2px rgba(10,26,51,.06),0 8px 24px rgba(10,26,51,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#070f1d;
+      --bg-2:#0a1628;
+      --surface:#0e1d36;
+      --surface-2:#122540;
+      --ink:#eef3fa;
+      --ink-2:#a9bdd6;
+      --ink-3:#6f87a3;
+      --line:#1e3658;
+      --line-strong:#2c4a73;
+      --gold:#c8aa6e;
+      --gold-bright:#e3c98f;
+      --gold-bg:#2a2210;
+      --teal:#2dd4bf;
+      --teal-bg:#0b2e33;
+      --navy:#050c18;
+      --navy-2:#0a1a33;
+      --danger:#f97066;
+      --danger-bg:#2a1215;
+      --success:#32d583;
+      --success-bg:#0a2a1c;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{font:inherit}
+  button,select,input,textarea{min-height:44px}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    background:var(--navy);
+    color:#eef3fa;
+    border-bottom:3px solid var(--gold-bright);
+  }
+  .hero-inner{padding:28px 0 22px}
+  .hero-top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+  .hero h1{
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    font-weight:900;
+    font-size:clamp(26px,5vw,40px);
+    line-height:1.15;
+    margin:0;
+    letter-spacing:.01em;
+  }
+  .hero h1 .accent{color:var(--gold-bright)}
+  .hero p{margin:10px 0 0;color:#b8c9de;font-size:14.5px;line-height:1.7;max-width:640px}
+  .hero-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{
+    background:var(--navy-2);
+    border:1px solid #24406b;
+    border-radius:12px;
+    padding:10px 16px;
+    min-width:104px;
+  }
+  .stat b{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:22px;line-height:1;color:#fff}
+  .stat span{display:block;margin-top:5px;font-size:11.5px;color:#8fa8c4;letter-spacing:.04em}
+  .stat b em{font-style:normal;color:var(--gold-bright)}
+  .hero-discord{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+  .discord-btn{
+    display:inline-flex;align-items:center;gap:10px;
+    background:#5865F2;color:#fff;text-decoration:none;
+    border:1px solid #5865F2;border-radius:999px;
+    padding:0 20px;min-height:48px;
+    font-weight:900;font-size:15px;letter-spacing:.02em;line-height:1;
+    box-shadow:0 6px 18px rgba(88,101,242,.35);
+  }
+  .discord-btn svg{width:22px;height:22px;fill:#fff;flex:0 0 auto}
+  .discord-btn:hover,.discord-btn:focus-visible{background:#4752c4;border-color:#4752c4;outline:none}
+  .hero-discord-note{font-size:12.5px;color:#8fa8c4;line-height:1.5}
+  .footer-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-left:auto}
+  .footer-actions .feedback-btn{margin-left:0}
+  .footer-discord-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#5865F2;color:#fff;text-decoration:none;border:1px solid #5865F2;
+    border-radius:999px;padding:0 18px;min-height:44px;font-size:14px;font-weight:900;letter-spacing:.02em;
+  }
+  .footer-discord-btn svg{width:18px;height:18px;fill:#fff;flex:0 0 auto}
+  .footer-discord-btn:hover,.footer-discord-btn:focus-visible{background:#4752c4;border-color:#4752c4;outline:none}
+  @media (max-width:560px){
+    .hero-discord{flex-direction:column;align-items:stretch}
+    .discord-btn{justify-content:center;width:100%}
+    .hero-discord-note{text-align:center}
+    .footer-actions{margin-left:0;width:100%}
+    .footer-actions .footer-discord-btn,.footer-actions .feedback-btn{flex:1 1 auto;justify-content:center;width:auto}
+  }
+
+  /* ---------- Queue tabs ---------- */
+  .tabs-bar{
+    position:sticky;top:0;z-index:30;
+    background:var(--bg);
+    border-bottom:1px solid var(--line);
+  }
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0}
+  .tab{
+    flex:0 0 auto;
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line-strong);
+    background:var(--surface);
+    color:var(--ink-2);
+    border-radius:999px;
+    padding:0 16px;
+    min-height:44px;
+    font-weight:700;font-size:14px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .tab .count{
+    font-size:12px;font-weight:700;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--ink-2);
+    border-radius:999px;padding:2px 8px;line-height:1.4;
+  }
+  .tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .tab[aria-selected="true"] .count{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2);color:#fff}
+  @media (prefers-color-scheme: dark){
+    .tab[aria-selected="true"]{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}
+    .tab[aria-selected="true"] .count{background:rgba(0,0,0,.12);border-color:rgba(0,0,0,.15);color:#1a1405}
+  }
+
+  [hidden]{display:none!important}
+
+  /* ---------- Member search ---------- */
+  .tour-tag{font-size:12.5px;font-weight:700;background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-bright);border-radius:8px;padding:4px 9px}
+  .clear-btn{
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:0 16px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:380px 1fr;gap:20px;padding:20px 0 40px;align-items:start}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}}
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .panel-head{padding:16px 18px 0}
+  .panel-head h2{font-family:"Zen Kaku Gothic New",sans-serif;font-size:18px;font-weight:900;margin:0}
+  .panel-head p{margin:6px 0 0;font-size:13px;color:var(--ink-2);line-height:1.6}
+
+  /* ---------- Form ---------- */
+  form{padding:14px 18px 18px;display:grid;gap:14px}
+  .field{display:grid;gap:6px}
+  .field label{font-size:13px;font-weight:700}
+  .field label .req{color:var(--danger);font-size:11px;margin-left:4px}
+  .field label .opt{color:var(--ink-3);font-size:11px;margin-left:4px;font-weight:500}
+  .field input,.field select,.field textarea{
+    width:100%;
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    background:var(--surface);
+    color:var(--ink);
+    padding:10px 12px;
+    font-size:15px;
+  }
+  .field textarea{min-height:84px;resize:vertical;line-height:1.6}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .field .hint{font-size:12px;color:var(--ink-3);line-height:1.5}
+  .field.invalid input,.field.invalid select{border-color:var(--danger);outline-color:var(--danger)}
+  .field .err-msg{display:none;font-size:12px;color:var(--danger)}
+  .field.invalid .err-msg{display:block}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .role-picker{display:flex;flex-wrap:wrap;gap:8px}
+  .role-chip{
+    border:1px solid var(--line-strong);
+    background:var(--surface-2);
+    color:var(--ink-2);
+    border-radius:999px;
+    padding:0 14px;min-height:40px;
+    font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  .role-chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  .submit-btn{
+    background:var(--navy);color:#fff;
+    border:1px solid var(--navy);
+    border-radius:10px;
+    font-weight:900;font-size:15px;
+    min-height:50px;cursor:pointer;
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    letter-spacing:.03em;
+  }
+  .submit-btn:disabled{opacity:.55;cursor:wait}
+  @media (prefers-color-scheme: dark){.submit-btn{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}}
+  .form-note{font-size:12px;color:var(--ink-3);line-height:1.6;margin:0}
+
+  /* ---------- Filters ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .filters select{
+    border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);
+    padding:0 36px 0 14px;font-size:14px;font-weight:700;min-height:44px;cursor:pointer;
+  }
+  .filters input[type="search"]{
+    border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);
+    padding:0 16px;font-size:14px;min-height:44px;flex:1 1 220px;min-width:200px;
+  }
+  .filters input[type="search"]:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  /* Keyword search (Riot ID / Xアカウント): fixed flex basis (not
+     flex-grow), so it renders at 320px on desktop regardless of how many
+     sibling controls share the filter row, and shrinks with the row
+     (max-width:100%) on mobile. */
+  .filters input.keyword-input{
+    height:44px;min-height:44px;
+    padding:0 16px;font-size:14px;line-height:1.4;
+    border:1px solid var(--line-strong);border-radius:999px;
+    background:var(--surface);color:var(--ink);
+    flex:0 1 320px;width:320px;max-width:100%;min-width:0;
+    -webkit-appearance:none;appearance:none;
+  }
+  .filters input.keyword-input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .toggle-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:0 16px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;
+  }
+  .toggle-btn .dot{width:9px;height:9px;border-radius:50%;background:var(--line-strong);flex:0 0 auto}
+  .toggle-btn[aria-pressed="true"]{border-color:var(--success);color:var(--success);background:var(--success-bg)}
+  .toggle-btn[aria-pressed="true"] .dot{background:var(--success)}
+  .refresh-btn{
+    margin-left:auto;
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:0 16px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;
+  }
+  .list-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 12px}
+  .list-head h2{font-family:"Zen Kaku Gothic New",sans-serif;font-size:19px;font-weight:900;margin:0}
+  .list-head span{font-size:13px;color:var(--ink-3)}
+
+  /* ---------- Post cards ---------- */
+  .posts{display:grid;gap:12px}
+  .post{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:16px 18px;
+  }
+  .post.is-closed{opacity:.62}
+  .post-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;line-height:1.5;
+  }
+  .badge-queue{background:var(--navy);color:#fff}
+  @media (prefers-color-scheme: dark){.badge-queue{background:var(--surface-2);color:var(--gold-bright);border:1px solid var(--line-strong)}}
+  .badge-open{background:var(--success-bg);color:var(--success);border:1px solid currentColor}
+  .badge-closed{background:var(--surface-2);color:var(--ink-3);border:1px solid var(--line)}
+  .badge-rank{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-bright)}
+  .post-time{margin-left:auto;font-size:12px;color:var(--ink-3)}
+  .post h3{margin:10px 0 0;font-size:17px;font-weight:900;font-family:"Zen Kaku Gothic New",sans-serif;word-break:break-all}
+  .post h3 .tag{color:var(--ink-3);font-weight:500}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13.5px;color:var(--ink-2)}
+  .meta div{display:flex;gap:6px;align-items:baseline}
+  .meta dt{color:var(--ink-3);font-size:12px;font-weight:700;flex:0 0 auto}
+  .meta dd{margin:0;font-weight:700;color:var(--ink)}
+  .roles-line{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+  .roles-line .lbl{font-size:12px;font-weight:700;color:var(--ink-3);margin-right:2px}
+  .role-tag{font-size:12.5px;font-weight:700;background:var(--teal-bg);color:var(--teal);border-radius:8px;padding:4px 9px}
+  .comment{margin:12px 0 0;font-size:14px;line-height:1.75;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+  .comment:empty{display:none}
+  .post-actions{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .post-actions-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+  .post-actions-row:empty{display:none}
+  .post-actions-row--manage{justify-content:flex-end}
+  .x-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#000;color:#fff;text-decoration:none;
+    border-radius:10px;padding:0 18px;min-height:46px;
+    font-weight:900;font-size:14.5px;
+    flex:0 1 auto;min-width:0;
+  }
+  .x-btn svg{width:16px;height:16px;fill:#fff;flex:0 0 auto}
+  .x-handle-label{font-size:13px;color:var(--ink-3);align-self:center;min-width:0;overflow-wrap:anywhere;word-break:break-all}
+  .ghost-btn{
+    border:1px solid var(--line-strong);background:transparent;color:var(--ink-2);
+    border-radius:10px;padding:0 14px;min-height:46px;font-size:13.5px;font-weight:700;cursor:pointer;
+    flex:0 0 auto;white-space:nowrap;
+  }
+  .ghost-btn.danger{color:var(--danger);border-color:var(--danger)}
+  .post-actions .spacer{flex:1}
+
+  /* ---------- States ---------- */
+  .state-box{
+    background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--radius);
+    padding:36px 20px;text-align:center;color:var(--ink-2);
+  }
+  .state-box b{display:block;font-size:16px;color:var(--ink);margin-bottom:6px;font-family:"Zen Kaku Gothic New",sans-serif}
+  .state-box p{margin:0;font-size:13.5px;line-height:1.7}
+  .spinner{
+    width:30px;height:30px;margin:0 auto 14px;border-radius:50%;
+    border:3px solid var(--line);border-top-color:var(--teal);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){.spinner{animation:none}html{scroll-behavior:auto}}
+  .error-banner{
+    display:none;
+    background:var(--danger-bg);border:1px solid var(--danger);color:var(--danger);
+    border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:14px;line-height:1.6;
+  }
+  .error-banner.show{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .error-banner button{
+    border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;
+    padding:0 14px;min-height:38px;font-weight:700;cursor:pointer;margin-left:auto;
+  }
+
+  /* ---------- Toast & dialog ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);
+    transform:translate(-50%,16px);
+    background:var(--navy);color:#fff;border:1px solid var(--gold-bright);
+    border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  dialog{
+    border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);color:var(--ink);
+    padding:22px;max-width:min(420px,calc(100vw - 32px));width:100%;
+  }
+  dialog::backdrop{background:rgba(5,12,24,.55)}
+  dialog h3{margin:0 0 8px;font-family:"Zen Kaku Gothic New",sans-serif;font-size:17px}
+  dialog p{margin:0;font-size:14px;line-height:1.7;color:var(--ink-2)}
+  .dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+  .dialog-actions button{border-radius:10px;padding:0 16px;min-height:44px;font-weight:700;cursor:pointer;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
+  .dialog-actions .confirm-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  .dialog-actions .confirm-close{background:var(--navy);border-color:var(--navy);color:#fff}
+  @media (prefers-color-scheme: dark){.dialog-actions .confirm-close{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}}
+
+  .x-wrap{display:flex;align-items:stretch;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;background:var(--surface)}
+  .x-wrap .at{display:flex;align-items:center;padding:0 4px 0 12px;font-weight:900;color:var(--ink-3);font-size:15px}
+  .x-wrap input{border:0!important;outline:none!important;flex:1;min-width:0}
+  .field.invalid .x-wrap{border-color:var(--danger)}
+  .filter-panel{padding:14px 16px;margin-bottom:14px}
+  .filter-panel .tabs{padding:0 0 12px}
+  .filter-panel .filters{margin-bottom:0}
+  .filter-panel .actions-row{margin-top:12px}
+  .filters input.tag-input{
+    border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);
+    padding:0 16px;font-size:14px;min-height:44px;flex:1 1 220px;min-width:200px;
+  }
+  .filters input.tag-input:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  /* ---------- Tournament tag combobox (custom dropdown) ---------- */
+  .tag-combo{position:relative;display:flex;align-items:center;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface)}
+  .tag-combo:focus-within{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .filters .tag-combo{flex:1 1 220px;min-width:200px}
+  .tag-combo>input{flex:1 1 auto;min-width:0;width:auto;border:0!important;background:transparent;color:var(--ink);font-size:14px;min-height:44px;padding:0 4px 0 16px}
+  .tag-combo>input:focus{outline:none!important}
+  .field .tag-combo{border-radius:10px;width:100%}
+  .field .tag-combo>input{font-size:15px;padding:10px 4px 10px 12px}
+  .tag-caret{flex:0 0 auto;border:0;background:transparent;color:var(--ink-3);cursor:pointer;font-size:11px;padding:0 14px;min-height:44px;border-radius:0 999px 999px 0}
+  .field .tag-caret{border-radius:0 10px 10px 0}
+  .tag-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:50;max-height:248px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);padding:6px}
+  .tag-menu [role="option"]{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);font-size:14px;padding:10px 12px;border-radius:8px;cursor:pointer;min-height:40px}
+  .tag-menu [role="option"]:hover,.tag-menu [role="option"]:focus-visible{background:var(--surface-2);outline:none}
+  .tag-menu .tag-empty{padding:10px 12px;font-size:13px;color:var(--ink-3);line-height:1.6}
+  .rank-filter-row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-top:12px}
+  .rank-filter-row .rank-lbl{font-size:13px;font-weight:700;color:var(--ink-3)}
+  .rank-chip{
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:0 14px;min-height:40px;font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  .rank-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  @media (prefers-color-scheme: dark){.rank-chip[aria-pressed="true"]{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}}
+  .remain-badge{display:inline-flex;align-items:center;background:var(--teal);color:#fff;font-weight:900;font-size:15px;border-radius:10px;padding:6px 12px}
+  .now-badge{display:inline-flex;align-items:center;background:#dc2626;color:#fff;font-weight:900;font-size:12.5px;border-radius:999px;padding:4px 10px}
+  .post .comment{font-size:15.5px;font-weight:500}
+  .post .roles-line .role-tag{font-size:13.5px;padding:5px 11px}
+  .riot-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .riot-line .riot-id{font-size:14px;font-weight:700;color:var(--ink-2);word-break:break-all}
+  .mini-btn{border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-2);border-radius:8px;padding:0 10px;min-height:32px;font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+  .beginner-check{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+  .beginner-check input[type="checkbox"]{width:22px;height:22px;min-height:0;flex:0 0 auto;accent-color:var(--teal);cursor:pointer;margin:0;padding:0;border:none}
+  .beginner-mark{margin-right:2px}
+  .x-handle-label{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+  .share-btn,.report-btn{border:1px solid var(--line-strong);background:transparent;color:var(--ink-2);border-radius:10px;padding:0 12px;min-height:46px;font-size:13px;font-weight:700;cursor:pointer;flex:0 0 auto;white-space:nowrap}
+  .toggle-wide{width:100%;justify-content:center}
+  dialog input.pin-input{width:100%;border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font-size:20px;letter-spacing:.4em;text-align:center;margin-top:12px;background:var(--surface);color:var(--ink)}
+  /* ---------- Merged board (kind badges / toggle / kind filter) ---------- */
+  .badge-kind-post{background:var(--teal);color:#fff}
+  .badge-kind-member{background:var(--gold-bright);color:#1a1405}
+  .kind-fields{display:grid;gap:14px}
+  .kind-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kind-btn{
+    border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-2);
+    border-radius:10px;padding:10px 8px;min-height:50px;cursor:pointer;
+    font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:14px;line-height:1.4;
+  }
+  .kind-btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  @media (prefers-color-scheme: dark){.kind-btn[aria-pressed="true"]{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}}
+  .kind-btn:disabled{opacity:.5;cursor:not-allowed}
+  .kind-filter-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:12px}
+  .kind-chip{
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:0 14px;min-height:40px;font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  .kind-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  @media (prefers-color-scheme: dark){.kind-chip[aria-pressed="true"]{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}}
+  .filter-hint{font-size:12px;color:var(--ink-3)}
+
+  /* ---------- Footer ---------- */
+  footer{background:var(--navy);color:#b8c9de;border-top:3px solid var(--gold-bright);padding:28px 0 calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));margin-top:8px}
+  .footer-inner{display:flex;flex-direction:column;gap:16px}
+  .footer-links{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+  .footer-link{
+    background:transparent;border:none;color:#eef3fa;font-size:14px;font-weight:700;
+    padding:0 4px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.35);
+  }
+  .footer-link:hover,.footer-link:focus-visible{text-decoration-color:var(--gold-bright);color:#fff;outline:none}
+  .footer-sep{color:#3a5578;font-size:14px}
+  .feedback-btn{
+    display:inline-flex;align-items:center;gap:8px;margin-left:auto;
+    background:#000;color:#fff;text-decoration:none;border:1px solid #2a3f5f;
+    border-radius:999px;padding:0 18px;min-height:44px;font-size:14px;font-weight:900;letter-spacing:.02em;
+  }
+  .feedback-btn svg{width:15px;height:15px;fill:#fff;flex:0 0 auto}
+  .feedback-btn:hover{border-color:var(--gold-bright)}
+  @media (max-width:560px){.feedback-btn{margin-left:0;width:100%;justify-content:center}}
+  .footer-note{margin:0;font-size:12.5px;line-height:1.8;color:#8fa8c4}
+  .footer-note strong{color:#dbe6f3;font-weight:700}
+  .footer-meta{margin:0;font-size:12px;line-height:1.7;color:#6f87a3}
+
+  /* ---------- Legal dialogs ---------- */
+  dialog.legal-dialog{max-width:min(720px,calc(100vw - 24px));width:100%;max-height:88vh;padding:0;overflow:hidden}
+  dialog.legal-dialog .legal-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:18px 20px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:1;
+  }
+  dialog.legal-dialog .legal-head h3{margin:0;font-size:18px}
+  .legal-close-x{
+    width:44px;height:44px;min-height:44px;border-radius:999px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;flex:0 0 auto;
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  dialog.legal-dialog .legal-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 20px 8px;max-height:calc(88vh - 138px)}
+  dialog.legal-dialog .legal-body p{font-size:14px;line-height:1.85;color:var(--ink-2);margin:0 0 12px}
+  dialog.legal-dialog .legal-body h4{margin:20px 0 8px;font-size:15px;font-weight:900;color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif}
+  dialog.legal-dialog .legal-body h4:first-child{margin-top:2px}
+  dialog.legal-dialog .legal-body ul{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.85;color:var(--ink-2)}
+  dialog.legal-dialog .legal-body li{margin-bottom:4px}
+  dialog.legal-dialog .legal-date{font-size:13px;color:var(--ink-3);margin-bottom:4px!important}
+  dialog.legal-dialog .legal-actions{padding:14px 20px 18px;border-top:1px solid var(--line);margin-top:0;background:var(--surface)}
+  dialog.legal-dialog .legal-actions button{min-height:46px;padding:0 22px}
+  /* ---------- Admin ---------- */
+  .admin-link{opacity:.75;font-size:13px}
+  .admin-mode-badge{display:inline-flex;align-items:center;gap:6px;background:#dc2626;color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:5px 10px;letter-spacing:.02em}
+  .admin-panel-btn{background:var(--danger);color:#fff;border:1px solid #fff3;border-radius:999px;padding:0 14px;min-height:36px;font-size:13px;font-weight:900;cursor:pointer}
+  .admin-danger-btn{border:1px solid #dc2626;background:#fef2f2;color:#b42318;border-radius:10px;padding:0 12px;min-height:46px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .admin-ban-btn{border:1px solid #7c2d12;background:#431407;color:#fed7aa;border-radius:10px;padding:0 12px;min-height:46px;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
+  @media (prefers-color-scheme: dark){.admin-danger-btn{background:#2a1215;color:#fda4af}.admin-ban-btn{background:#431407;color:#fdba74}}
+  dialog.admin-dialog{max-width:min(560px,calc(100vw - 24px));width:100%;max-height:88vh;overflow-y:auto}
+  dialog.admin-dialog h3{font-size:18px}
+  .admin-field{display:grid;gap:6px;margin-top:12px}
+  .admin-field label{font-size:13px;font-weight:700}
+  .admin-field input,.admin-field select{width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);padding:10px 12px;font-size:15px}
+  .ban-list{display:grid;gap:8px;margin-top:10px}
+  .ban-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface-2)}
+  .ban-row .ban-kind{font-size:11px;font-weight:900;background:var(--navy);color:#fff;border-radius:999px;padding:3px 8px}
+  .ban-row .ban-val{font-weight:700;word-break:break-all;flex:1;min-width:120px}
+  .ban-row button{border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:0 12px;min-height:36px;font-weight:700;cursor:pointer}
+  .admin-note{font-size:12.5px;color:var(--ink-3);line-height:1.6}
+  .admin-error{color:var(--danger);font-size:13px;font-weight:700;min-height:1.2em;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <div class="hero-top">
+      <div>
+        <h1>LoL <span class="accent">マッチング</span>掲示板</h1>
+        <p>ランク（ソロ/デュオ）／ドラフトピック／ランク（フレックス）／ランク5v5／LoL大会の「募集」と「参加希望」を、1つの掲示板でみんなで共有します。「募集」はメンバーを募っている投稿、「参加希望」はチーム・パーティを探しているプレイヤーの登録です。気になる相手が見つかったら、投稿者の X アカウントからそのまま連絡できます。キュー・ランク・ロール・ボイスチャットで絞り込めます。Riot IDやXアカウントでも検索できます。</p>
+        <div class="hero-discord">
+          <a class="discord-btn" href="https://discord.gg/4EypxdzSE" target="_blank" rel="noopener noreferrer" aria-label="Discordサーバーに参加（新しいタブで開きます）">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.011c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419s.955-2.419 2.157-2.419c1.211 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419Z"/></svg>
+            Discordサーバーに参加
+          </a>
+          <span class="hero-discord-note">新着募集の通知や交流はこちら</span>
+        </div>
+      </div>
+      <div class="hero-stats" aria-label="掲示板の状況">
+        <div class="stat"><b id="statPosts">–</b><span>募集</span></div>
+        <div class="stat"><b id="statMembers">–</b><span>参加希望</span></div>
+        <div class="stat"><b><em>X</em></b><span>連絡は X の DM へ</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+
+<div id="pageBoard">
+
+<main class="wrap">
+  <div class="layout">
+
+    <!-- Post form -->
+    <section class="panel" aria-labelledby="formTitle">
+      <div class="panel-head">
+        <h2 id="formTitle">募集を出す</h2>
+        <p>投稿すると全員に公開されます。連絡は X アカウントから届きます。DM を開放しておくとスムーズです。</p>
+      </div>
+      <form id="postForm" novalidate>
+        <div class="field">
+          <label>投稿の種類</label>
+          <div class="kind-toggle" role="group" aria-label="投稿の種類">
+            <button type="button" class="kind-btn" id="kindPostBtn" aria-pressed="true">メンバーを募集する</button>
+            <button type="button" class="kind-btn" id="kindMemberBtn" aria-pressed="false">チーム・パーティに参加したい</button>
+          </div>
+          <span class="hint" id="kindLockNote" hidden>編集中は種類を変更できません。</span>
+        </div>
+
+        <div class="field">
+          <label for="fQueue">キュー<span class="req">必須</span></label>
+          <select id="fQueue" required>
+            <option value="ランク（ソロ/デュオ）">ランク（ソロ/デュオ）</option>
+            <option value="ドラフトピック">ドラフトピック</option>
+            <option value="ランク（フレックス）">ランク（フレックス）</option>
+            <option value="ランク5v5">ランク5v5</option>
+            <option value="LoL大会">LoL大会</option>
+          </select>
+        </div>
+
+
+        <div class="field" id="fieldRiot">
+          <label for="fRiot">Riot ID<span class="req">必須</span></label>
+          <input id="fRiot" type="text" placeholder="例）PlayerName#JP1" autocomplete="off" maxlength="60" />
+          <span class="err-msg">Riot ID を入力してください</span>
+        </div>
+
+        <div class="field">
+          <label class="beginner-check" for="fBeginner">
+            <input id="fBeginner" type="checkbox" />
+            <span>🔰 初心者マークを付ける<span class="opt">任意</span></span>
+          </label>
+          <span class="hint">チェックすると、カードの Riot ID の左に 🔰 が表示されます。</span>
+        </div>
+
+        <div class="kind-fields" id="memberFields" hidden>
+          <div class="grid-2">
+            <div class="field">
+              <label for="mRank">現在ランク<span class="opt">任意</span></label>
+              <select id="mRank">
+                <option value="ランクなし">ランクなし</option>
+                <option value="アイアン">アイアン</option>
+                <option value="ブロンズ">ブロンズ</option>
+                <option value="シルバー">シルバー</option>
+                <option value="ゴールド" selected>ゴールド</option>
+                <option value="プラチナ">プラチナ</option>
+                <option value="エメラルド">エメラルド</option>
+                <option value="ダイヤモンド">ダイヤモンド</option>
+                <option value="マスター">マスター</option>
+                <option value="グランドマスター">グランドマスター</option>
+                <option value="チャレンジャー">チャレンジャー</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mPeakRank">最高ランク<span class="opt">任意</span></label>
+              <select id="mPeakRank">
+                <option value="ランクなし">ランクなし</option>
+                <option value="アイアン">アイアン</option>
+                <option value="ブロンズ">ブロンズ</option>
+                <option value="シルバー">シルバー</option>
+                <option value="ゴールド" selected>ゴールド</option>
+                <option value="プラチナ">プラチナ</option>
+                <option value="エメラルド">エメラルド</option>
+                <option value="ダイヤモンド">ダイヤモンド</option>
+                <option value="マスター">マスター</option>
+                <option value="グランドマスター">グランドマスター</option>
+                <option value="チャレンジャー">チャレンジャー</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>できるロール<span class="opt">任意</span></label>
+            <div class="role-picker" id="mRolePicker"></div>
+            <span class="hint">タップで選択（複数可）。未選択の場合は「どこでも」と表示されます。</span>
+          </div>
+
+          <div class="field" id="fieldMTags" hidden>
+            <label for="mTags">参加したい大会タグ<span class="opt">任意</span></label>
+            <div class="tag-combo">
+              <input id="mTags" type="text" placeholder="例）〇〇杯, 学生大会" autocomplete="off" maxlength="120" />
+              <button type="button" class="tag-caret" id="mTagsCaret" aria-label="大会タグの候補をすべて表示" aria-haspopup="listbox" aria-expanded="false">▼</button>
+              <div class="tag-menu" id="mTagsMenu" role="listbox" aria-label="大会タグの候補" hidden></div>
+            </div>
+            <span class="hint">参加したい大会名やタグを、カンマやスペース区切りで入力してください。キューが「LoL大会」のときだけ表示されます。</span>
+          </div>
+        </div>
+
+        <div class="kind-fields" id="postFieldsA">
+        <div class="grid-2">
+          <div class="field">
+            <label for="fRank">自分のランク<span class="opt">任意</span></label>
+            <select id="fRank">
+              <option value="ランクなし">ランクなし</option>
+              <option value="アイアン">アイアン</option>
+              <option value="ブロンズ">ブロンズ</option>
+              <option value="シルバー">シルバー</option>
+              <option value="ゴールド" selected>ゴールド</option>
+              <option value="プラチナ">プラチナ</option>
+              <option value="エメラルド">エメラルド</option>
+              <option value="ダイヤモンド">ダイヤモンド</option>
+              <option value="マスター">マスター</option>
+              <option value="グランドマスター">グランドマスター</option>
+              <option value="チャレンジャー">チャレンジャー</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fMainRole">メインロール<span class="opt">任意</span></label>
+            <select id="fMainRole">
+              <option value="TOP">TOP</option>
+              <option value="JG">JG</option>
+              <option value="MID" selected>MID</option>
+              <option value="ADC">BOT</option>
+              <option value="SUP">SUP</option>
+              <option value="FILL">FILL（どこでも）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>募集ランク<span class="opt">任意</span></label>
+          <div class="role-picker" id="wantedRankPicker"></div>
+          <span class="hint">一緒に遊びたい相手のランク帯です。タップで選択（複数可）。未選択の場合は「全ランク可」として表示され、絞り込みの「募集ランク」にも全ランクで一致します。</span>
+        </div>
+
+        <div class="field">
+          <label>募集ロール<span class="opt">任意</span></label>
+          <div class="role-picker" id="wantedPicker"></div>
+          <span class="hint">タップで選択（複数可）。未選択の場合は「どこでも」と表示されます。</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field" id="fieldCurrent">
+            <label for="fCurrent">現在の人数<span class="opt">任意</span></label>
+            <select id="fCurrent">
+              <option value="1" selected>1人</option>
+              <option value="2">2人</option>
+              <option value="3">3人</option>
+              <option value="4">4人</option>
+              <option value="5">5人</option>
+            </select>
+          </div>
+          <div class="field" id="fieldRemain">
+            <label for="fRemain">あと何人募集か<span class="opt">任意</span></label>
+            <select id="fRemain">
+              <option value="1">あと1人</option>
+              <option value="2">あと2人</option>
+              <option value="3">あと3人</option>
+              <option value="4" selected>あと4人</option>
+            </select>
+            <span class="err-msg" id="remainErrMsg">現在の人数＋募集人数は5人までです</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fTime">プレイ時間帯<span class="opt">任意</span></label>
+          <input id="fTime" type="text" placeholder="例）今すぐ〜24時ごろ" maxlength="40" />
+        </div>
+
+        </div>
+
+        <div class="field">
+          <label for="fVc">ボイスチャット<span class="opt">任意</span></label>
+          <select id="fVc">
+            <option value="Discord可" selected>Discord可</option>
+            <option value="ゲーム内VCのみ">ゲーム内VCのみ</option>
+            <option value="どちらでも可">どちらでも可</option>
+            <option value="VCなし（聞き専可）">VCなし（聞き専可）</option>
+          </select>
+        </div>
+
+        <div class="field" id="fieldX">
+          <label for="fX">Xアカウント<span class="req">必須</span></label>
+          <div class="x-wrap"><span class="at">@</span><input id="fX" type="text" placeholder="your_account" autocomplete="off" maxlength="30" /></div>
+          <span class="hint">連絡はこのアカウントのプロフィール／DMから届きます。</span>
+          <span class="err-msg">X アカウント（@ID）を入力してください</span>
+        </div>
+
+        <div class="field">
+          <label for="fComment">コメント<span class="opt">任意</span></label>
+          <textarea id="fComment" placeholder="例）エンジョイ寄りで回したいです。初めましてでも歓迎！" maxlength="300"></textarea>
+        </div>
+
+        <div class="grid-2" id="postFieldsB">
+          <div class="field">
+            <label>今すぐ募集<span class="opt">任意</span></label>
+            <button type="button" class="toggle-btn toggle-wide" id="nowToggle" aria-pressed="false"><span class="dot"></span>今すぐ遊びたい</button>
+          </div>
+          <div class="field">
+            <label for="fExpiry">掲載期限<span class="opt">任意</span></label>
+            <select id="fExpiry">
+              <option value="today">当日中</option>
+              <option value="24h" selected>24時間</option>
+              <option value="3d">3日間</option>
+              <option value="1w">1週間</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" id="fieldPin">
+          <label for="fPin">削除用パスワード（4桁の数字）<span class="req">必須</span></label>
+          <input id="fPin" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="例）1234" autocomplete="off" maxlength="4" />
+          <span class="hint">締め切り・削除のときに使います。忘れると自分で消せなくなるのでメモしておいてください。</span>
+          <span class="err-msg">4桁の数字を入力してください</span>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">この内容で募集する</button>
+        <button type="button" class="ghost-btn" id="cancelEditBtn" hidden style="width:100%;justify-content:center;display:inline-flex;align-items:center">編集をキャンセル</button>
+        <p class="form-note">投稿はこの掲示板を見ている全員に公開されます。個人情報（本名・住所・電話番号など）は書かないでください。</p>
+      </form>
+    </section>
+
+    <!-- List -->
+    <section aria-labelledby="listTitle">
+      <div class="error-banner" id="errorBanner" role="alert">
+        <span id="errorText">データベースに接続できませんでした。時間をおいて再読み込みしてください。</span>
+        <button type="button" id="retryBtn">再読み込み</button>
+      </div>
+
+      <div class="panel filter-panel" aria-label="絞り込み">
+        <div class="tabs" role="tablist" aria-label="キューの絞り込み" id="queueTabs"></div>
+      <div class="kind-filter-row" role="group" aria-label="種類で絞り込み">
+        <button type="button" class="kind-chip" data-kind="all" aria-pressed="true">すべて</button>
+        <button type="button" class="kind-chip" data-kind="post" aria-pressed="false">募集のみ</button>
+        <button type="button" class="kind-chip" data-kind="member" aria-pressed="false">参加希望のみ</button>
+      </div>
+      <div class="filters">
+        <input type="search" id="keywordFilter" class="keyword-input" placeholder="Riot ID / Xアカウントで検索" aria-label="Riot ID / Xアカウントで検索" autocomplete="off" maxlength="60" />
+        <select id="roleFilter" aria-label="ロールで絞り込み">
+          <option value="">すべてのロール</option>
+          <option value="TOP">TOP</option>
+          <option value="JG">JG</option>
+          <option value="MID">MID</option>
+          <option value="BOT">BOT</option>
+          <option value="SUP">SUP</option>
+          <option value="どこでも">どこでも</option>
+        </select>
+        <select id="vcFilter" aria-label="ボイスチャットで絞り込み">
+          <option value="">すべてのVC</option>
+          <option value="Discord可">Discord可</option>
+          <option value="ゲーム内VCのみ">ゲーム内VCのみ</option>
+          <option value="VCなし">VCなし</option>
+        </select>
+      </div>
+      <div class="rank-filter-row">
+        <span class="rank-lbl">募集ランク</span>
+        <div class="role-picker" id="rankPicker" aria-label="募集ランク（複数選択可）"></div>
+      </div>
+      <div class="filters actions-row">
+        <button type="button" class="toggle-btn" id="openOnlyBtn" aria-pressed="true"><span class="dot"></span>募集中のみ</button>
+        <button type="button" class="toggle-btn" id="nowOnlyBtn" aria-pressed="false"><span class="dot"></span>今すぐだけ</button>
+        <span class="filter-hint" id="nowHint" hidden>※ 今すぐだけ表示中は参加希望は表示されません</span>
+        <button type="button" class="clear-btn" id="boardClearBtn">条件をクリア</button>
+        <button type="button" class="refresh-btn" id="refreshBtn">↻ 更新</button>
+      </div>
+      </div>
+
+      <div class="list-head">
+        <h2 id="listTitle">投稿一覧</h2>
+        <span id="listCount"></span>
+      </div>
+
+      <div id="listArea">
+        <div class="state-box" id="loadingBox">
+          <div class="spinner" aria-hidden="true"></div>
+          <b>募集を読み込んでいます…</b>
+          <p>みんなの投稿を取得中です。</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+</div><!-- /pageBoard -->
+
+
+
+<footer>
+  <div class="wrap footer-inner">
+    <nav class="footer-links" aria-label="サイト情報・お問い合わせ">
+      <button type="button" class="footer-link" id="openPrivacyBtn">プライバシーポリシー</button>
+      <span class="footer-sep" aria-hidden="true">|</span>
+      <button type="button" class="footer-link" id="openTermsBtn">利用規約</button>
+      <span class="footer-sep" aria-hidden="true">|</span>
+      <button type="button" class="footer-link admin-link" id="adminEntryBtn">管理者</button>
+      <span id="adminIndicator" hidden><span class="admin-mode-badge">● 管理者モード中</span> <button type="button" class="admin-panel-btn" id="adminOpenPanelBtn">管理パネルを開く</button></span>
+      <div class="footer-actions">
+        <a class="footer-discord-btn" href="https://discord.gg/4EypxdzSE" target="_blank" rel="noopener noreferrer" aria-label="Discordサーバーに参加（新しいタブで開きます）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.056 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.873-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.011c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.007.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.086-2.157-2.419s.956-2.419 2.157-2.419c1.21 0 2.176 1.095 2.157 2.419 0 1.333-.956 2.419-2.157 2.419Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419s.955-2.419 2.157-2.419c1.211 0 2.176 1.095 2.157 2.419 0 1.333-.946 2.419-2.157 2.419Z"/></svg>
+          Discordサーバーに参加
+        </a>
+        <a class="feedback-btn" href="https://x.com/VHn5NP48If77063" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.5h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4zm-1.2 18h1.9L7.4 4H5.4l12.3 16.1z"/></svg>
+          ご意見・ご感想
+        </a>
+      </div>
+    </nav>
+    <p class="footer-note"><strong>LoL マッチング掲示板は非公式のファンツールです。</strong><br>募集は全員で共有されます。ご意見・ご感想は上のボタンから運営の X アカウント（@VHn5NP48If77063）へお寄せください。DM を開放しておくと返信がスムーズです。</p>
+    <p class="footer-meta">League of Legends および関連する名称・商標は Riot Games, Inc. の商標または登録商標です。本サービスは Riot Games, Inc. とは関係ありません。</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="adminLoginDialog" class="admin-dialog" aria-labelledby="adminLoginTitle">
+  <h3 id="adminLoginTitle">管理者ログイン</h3>
+  <p>管理者のみが知るパスワードを入力してください。</p>
+  <form id="adminLoginForm" method="dialog">
+    <div class="admin-field">
+      <label for="adminPwInput">パスワード</label>
+      <input id="adminPwInput" type="password" autocomplete="current-password" />
+    </div>
+    <div class="admin-error" id="adminLoginError" role="alert"></div>
+    <div class="dialog-actions">
+      <button type="button" id="adminLoginCancel">キャンセル</button>
+      <button type="submit" id="adminLoginOk" class="confirm-close">ログイン</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="adminPanelDialog" class="admin-dialog" aria-labelledby="adminPanelTitle">
+  <h3 id="adminPanelTitle">管理パネル <span class="admin-mode-badge">管理者モード中</span></h3>
+  <p class="admin-note">悪質なユーザーの投稿を強制削除したり、Xアカウント／Riot IDを利用停止（BAN）にできます。BANしたアカウントは投稿が非表示になり、新規投稿もできなくなります。</p>
+
+  <h4 style="margin:18px 0 4px;font-size:15px">手動で利用停止にする</h4>
+  <div class="admin-field">
+    <label for="adminBanKind">種類</label>
+    <select id="adminBanKind">
+      <option value="x">Xアカウント</option>
+      <option value="riot">Riot ID</option>
+    </select>
+  </div>
+  <div class="admin-field">
+    <label for="adminBanValue">値（Xは @なしでも可 / Riot IDは Name#TAG）</label>
+    <input id="adminBanValue" type="text" placeholder="例）bad_user または Player#JP1" autocomplete="off" />
+  </div>
+  <div class="dialog-actions" style="justify-content:flex-start;margin-top:12px">
+    <button type="button" id="adminBanSubmit" class="confirm-danger" style="background:var(--danger);border-color:var(--danger);color:#fff">利用停止にする</button>
+  </div>
+  <div class="admin-error" id="adminPanelError" role="alert"></div>
+
+  <h4 style="margin:20px 0 4px;font-size:15px">現在の利用停止リスト</h4>
+  <div id="adminBanList" class="ban-list"></div>
+  <p class="admin-note" id="adminBanEmpty" hidden>現在、利用停止中のアカウントはありません。</p>
+
+  <div class="dialog-actions" style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px">
+    <button type="button" id="adminPanelClose">閉じる</button>
+    <button type="button" id="adminLogoutBtn" class="confirm-danger">ログアウト</button>
+  </div>
+</dialog>
+
+<dialog id="pinDialog" aria-labelledby="pinTitle">
+  <h3 id="pinTitle">削除用パスワードの確認</h3>
+  <p>この投稿は別の端末・ブラウザから投稿されたものです。投稿時に設定した4桁の削除用パスワードを入力してください。</p>
+  <input class="pin-input" id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="4桁の削除用パスワード" />
+  <div class="dialog-actions">
+    <button type="button" id="pinCancel">キャンセル</button>
+    <button type="button" id="pinOk" class="confirm-close">確認する</button>
+  </div>
+</dialog>
+
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <h3 id="confirmTitle">確認</h3>
+  <p id="confirmText"></p>
+  <div class="dialog-actions">
+    <button type="button" id="confirmCancel">キャンセル</button>
+    <button type="button" id="confirmOk">実行する</button>
+  </div>
+</dialog>
+
+<dialog id="privacyDialog" class="legal-dialog" aria-labelledby="privacyTitle">
+  <div class="legal-head">
+    <h3 id="privacyTitle">プライバシーポリシー</h3>
+    <button type="button" class="legal-close-x" data-close-legal="privacyDialog" aria-label="プライバシーポリシーを閉じる">×</button>
+  </div>
+  <div class="legal-body">
+    <p class="legal-date">制定日：2026年12月9日</p>
+    <p>LoL マッチング掲示板（以下「本サービス」といいます）の運営者（以下「運営」といいます）は、本サービスにおける利用者の情報の取り扱いについて、以下のとおりプライバシーポリシー（以下「本ポリシー」といいます）を定めます。本サービスを利用することで、本ポリシーの内容に同意したものとみなします。</p>
+
+    <h4>1. 取得する情報</h4>
+    <p>本サービスでは、募集投稿およびメンバー登録の際に、利用者が入力した以下の情報を取得・保存します。</p>
+    <ul>
+      <li>Riot ID</li>
+      <li>X（旧 Twitter）アカウント（@ID）</li>
+      <li>選択したキュー、ランク、ロール、ボイスチャットの可否、プレイ時間帯、人数などの募集条件</li>
+      <li>コメント欄に記載された内容、大会タグ、初心者マークの有無など、フォームに入力された情報</li>
+      <li>投稿日時、掲載期限、通報件数など、投稿に付随して自動的に記録される情報</li>
+    </ul>
+    <p>削除用パスワード（4桁の数字、以下「PIN」といいます）は、投稿者本人による編集・締め切り・削除の際の照合のためにのみ保存します。PIN は募集一覧やメンバー一覧には表示せず、他の利用者が閲覧できる形では公開しません。</p>
+    <p>本サービスは会員登録制ではなく、氏名、住所、電話番号、メールアドレス、パスワード（PIN を除く）といった情報の入力は求めていません。</p>
+
+    <h4>2. 公開について</h4>
+    <p>募集投稿およびメンバー登録で入力した情報（PIN を除きます）は、本サービスの掲示板上で、インターネット上の誰でも閲覧できる状態で公開されます。これは本サービスの性質上、他のプレイヤーに募集内容を知ってもらい、連絡を取り合うために必要な仕様です。</p>
+    <p>公開したくない情報（本名、住所、電話番号、メールアドレス、学校名・勤務先など、個人を特定できる情報）は、コメント欄を含め、決して入力しないでください。入力した情報が公開されることについて、運営は利用者ご自身の判断と責任において投稿いただくものとします。</p>
+
+    <h4>3. 利用目的</h4>
+    <p>取得した情報は、以下の目的のためにのみ利用します。</p>
+    <ul>
+      <li>募集情報およびメンバー情報を掲示板に表示すること</li>
+      <li>利用者同士が X などを通じて連絡を取り合うことを補助すること</li>
+      <li>投稿の編集・削除における本人確認（PIN の照合）を行うこと</li>
+      <li>通報機能の運用を含む、掲示板の適正な運営、不正利用や迷惑行為への対策を行うこと</li>
+      <li>障害対応やサービス改善のために、投稿状況を確認すること</li>
+    </ul>
+    <p>上記の目的を超えて情報を利用することはありません。</p>
+
+    <h4>4. 保存先・外部サービス</h4>
+    <p>投稿データは、データベースサービスである Supabase 上に保存されます。本サービスのウェブページは GitHub Pages を通じて配信されています。</p>
+    <p>また、掲示板上のリンクから、X（x.com）や OP.GG など外部サイトへ移動する場合があります。外部サイトにおける情報の取り扱いについては、各サイトの運営者のポリシーをご確認ください。運営は外部サイトの内容や情報の取り扱いについて責任を負いません。</p>
+
+    <h4>5. ローカルストレージの利用について</h4>
+    <p>本サービスでは、利用者ご自身が投稿した募集・登録を判別し、編集や削除をスムーズに行えるようにするため、ブラウザの localStorage を使用して、ご自身の投稿 ID などを端末内に保存します。また、通報済みの投稿を記録するためにも localStorage を使用します。</p>
+    <p>これらの情報は利用者の端末内にのみ保存され、運営のサーバーへ送信されることはありません。ブラウザの設定から localStorage を削除すると、ご自身の投稿としての判別ができなくなり、編集・削除の際に PIN の入力が必要になります。</p>
+    <p>本サービスでは、アクセス解析や広告配信を目的とした Cookie は使用していません。</p>
+
+    <h4>6. 情報の削除について</h4>
+    <p>投稿者ご本人は、投稿時に設定した PIN を使うことで、いつでもご自身の投稿・登録を編集または削除できます。同じ端末・同じブラウザからアクセスした場合は、PIN の入力なしで編集・削除できる場合があります。</p>
+    <p>PIN を忘れて削除できない場合、掲載期限を過ぎても表示が残っている場合、またはご自身の情報が無断で投稿されるなどの権利侵害のお申し立てについては、X アカウント（@VHn5NP48If77063）までご連絡ください。内容を確認のうえ、合理的な範囲で対応します。</p>
+    <p>なお、掲載期限を過ぎた募集投稿は自動的に表示されなくなります。メンバー登録は一定期間（登録から30日）が経過すると自動的に表示されなくなります。通報が一定数（3件以上）集まった投稿・登録も自動的に非表示となります。</p>
+
+    <h4>7. 第三者提供</h4>
+    <p>運営は、法令に基づく場合、または人の生命・身体・財産の保護のために必要がある場合を除き、取得した情報を第三者に提供しません。ただし、前述のとおり、掲示板に投稿された情報（PIN を除く）は公開情報として誰でも閲覧できる状態にあります。</p>
+
+    <h4>8. Riot Games との関係</h4>
+    <p>本サービスは、Riot Games, Inc. の公認を受けたサービスではなく、同社およびその関係会社とは一切関係のない、非公式のファンサービスです。「League of Legends」に関するお問い合わせは、Riot Games の公式窓口へお願いいたします。</p>
+
+    <h4>9. 本ポリシーの改定</h4>
+    <p>運営は、法令の変更やサービス内容の変更などに応じて、本ポリシーの内容を予告なく変更することがあります。変更後の本ポリシーは、本サービスのページ上に掲載した時点から効力を持つものとします。重要な変更がある場合は、ページ上での告知に努めます。</p>
+
+    <h4>10. お問い合わせ</h4>
+    <p>本ポリシーに関するご質問、情報の削除のご依頼、その他のお問い合わせは、X アカウント（@VHn5NP48If77063）までご連絡ください。フッターの「ご意見・ご感想」ボタンからもアクセスできます。</p>
+  </div>
+  <div class="dialog-actions legal-actions">
+    <button type="button" data-close-legal="privacyDialog">閉じる</button>
+  </div>
+</dialog>
+
+<dialog id="termsDialog" class="legal-dialog" aria-labelledby="termsTitle">
+  <div class="legal-head">
+    <h3 id="termsTitle">利用規約</h3>
+    <button type="button" class="legal-close-x" data-close-legal="termsDialog" aria-label="利用規約を閉じる">×</button>
+  </div>
+  <div class="legal-body">
+    <p class="legal-date">制定日：2026年12月9日</p>
+    <p>この利用規約（以下「本規約」といいます）は、LoL マッチング掲示板（以下「本サービス」といいます）の利用条件を定めるものです。本サービスを利用するすべての方（以下「ユーザー」といいます）は、本規約に同意したものとみなします。</p>
+
+    <h4>第1条（サービス内容）</h4>
+    <p>本サービスは、オンラインゲーム「League of Legends」のプレイヤーが、一緒にプレイするメンバーを募集したり、参加できるチームを探したりするための掲示板サービスです。募集投稿の掲載、メンバーとしての登録、条件による絞り込み検索、投稿者への連絡補助などの機能を提供します。</p>
+    <p>本サービスの利用は無料です。アカウント登録は不要で、どなたでも閲覧および投稿ができます。</p>
+
+    <h4>第2条（投稿について）</h4>
+    <p>ユーザーは、ご自身の責任において情報を投稿するものとします。投稿した情報（Riot ID、X アカウント、コメントなど）は、本サービス上で誰でも閲覧できる状態で公開されます。</p>
+    <p>投稿の編集・締め切り・削除は、投稿時に設定した削除用パスワード（PIN）によって行えます。PIN は他人に知られないよう、ユーザーご自身で管理してください。PIN の管理不足により生じた損害について、運営は責任を負いません。</p>
+
+    <h4>第3条（禁止事項）</h4>
+    <p>ユーザーは、本サービスの利用にあたり、以下の行為を行ってはなりません。</p>
+    <ul>
+      <li>他人へのなりすまし（他人の Riot ID や X アカウントを無断で使用する行為を含みます）</li>
+      <li>特定の個人や団体に対する誹謗中傷、差別的な表現、ハラスメントにあたる行為</li>
+      <li>スパム行為、無関係な宣伝・勧誘の投稿、同一または類似内容の連投</li>
+      <li>本人以外の第三者の個人情報（氏名、住所、電話番号、メールアドレスなど）を投稿する行為</li>
+      <li>わいせつな表現、暴力的表現、その他公序良俗に反する内容の投稿</li>
+      <li>法令に違反する行為、または犯罪行為に関連する行為</li>
+      <li>ゲームの規約に違反する行為（アカウントの売買、ブースティングの勧誘など）への誘導</li>
+      <li>本サービスの運営を妨げる行為、不正アクセス、過度な負荷をかける行為、プログラムの不具合を意図的に利用する行為</li>
+      <li>その他、運営が不適切と判断する行為</li>
+    </ul>
+
+    <h4>第4条（投稿の削除・非表示等）</h4>
+    <p>運営は、以下の場合に、事前の予告なく投稿・登録を非表示または削除することがあります。</p>
+    <ul>
+      <li>本規約の禁止事項に該当すると判断した場合</li>
+      <li>他のユーザーからの通報が一定数集まった場合（本サービスでは通報3件以上で自動的に非表示となります）</li>
+      <li>掲載期限を過ぎた場合、またはメンバー登録から一定期間が経過した場合</li>
+      <li>権利者本人または関係者から削除の申し立てがあり、正当と判断した場合</li>
+      <li>その他、運営上必要と判断した場合</li>
+    </ul>
+    <p>削除・非表示の判断について、運営はその理由を開示する義務を負わないものとします。</p>
+
+    <h4>第5条（ユーザー間の連絡・トラブル）</h4>
+    <p>ユーザー同士の連絡は、X（旧 Twitter）のダイレクトメッセージなど、本サービス外部の手段を通じて、ユーザー同士の責任において行われるものとします。</p>
+    <p>ユーザー間で生じたトラブル（約束の不履行、言動をめぐる争い、金銭のやり取りに関する問題など）について、運営は一切関与せず、責任を負いません。当事者同士で誠意をもって解決してください。</p>
+
+    <h4>第6条（免責事項）</h4>
+    <p>運営は、本サービスの内容を予告なく変更、追加、停止または終了することがあります。これによりユーザーに損害が生じた場合でも、運営は責任を負いません。</p>
+    <p>運営は、本サービスに掲載される情報の正確性、完全性、有用性について保証しません。投稿内容は投稿したユーザー自身のものであり、その真偽についてはご自身でご判断ください。</p>
+    <p>通信障害、外部サービス（Supabase、GitHub Pages、X、Riot Games のゲームサーバーなど）の障害、その他の理由により本サービスが利用できない場合についても、運営は責任を負いません。</p>
+    <p>本サービスの利用によりユーザーに生じた損害について、運営の故意または重過失による場合を除き、運営は責任を負わないものとします。</p>
+
+    <h4>第7条（知的財産権）</h4>
+    <p>「League of Legends」および関連する名称、ロゴ、キャラクター、画像などの商標・著作権は、Riot Games, Inc. またはそのライセンサーに帰属します。本サービスは Riot Games, Inc. の公認を受けたものではなく、同社とは関係のない非公式のファンツールです。</p>
+    <p>ユーザーが本サービスに投稿したコメントなどのコンテンツの権利は、投稿したユーザーに帰属します。ただし、ユーザーは運営に対し、本サービスの表示・運営に必要な範囲でそのコンテンツを利用（表示、複製、形式の変更など）することを許諾するものとします。</p>
+
+    <h4>第8条（規約の変更）</h4>
+    <p>運営は、必要と判断した場合に、本規約を予告なく変更することがあります。変更後の規約は、本サービスのページ上に掲載した時点から効力を持つものとし、掲載後に本サービスを利用したユーザーは変更後の規約に同意したものとみなします。</p>
+
+    <h4>第9条（お問い合わせ）</h4>
+    <p>本サービスに関するご意見・ご感想、投稿の削除依頼、その他のお問い合わせは、フッターの「ご意見・ご感想」ボタンから、運営の X アカウント（@VHn5NP48If77063）までご連絡ください。</p>
+  </div>
+  <div class="dialog-actions legal-actions">
+    <button type="button" data-close-legal="termsDialog">閉じる</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+var SUPABASE_URL = "https://dhecwovnqrggejzdvmzc.supabase.co";
+var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRoZWN3b3ZucXJnZ2VqemR2bXpjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTAxODUsImV4cCI6MjExMjM4NjE4NX0.u2iAO9h6Nq9V7YIjn7zALpCggFFyRVS_dRrZj312tb4";
+var REST = SUPABASE_URL + "/rest/v1/posts";
+var MREST = SUPABASE_URL + "/rest/v1/members";
+var RPC = SUPABASE_URL + "/rest/v1/rpc/";
+/* ---------- Admin / Bans ---------- */
+var bansList = [];
+var adminToken = null;
+try { adminToken = sessionStorage.getItem("lol_admin_token") || null; } catch(e){ adminToken = null; }
+var isAdminMode = !!adminToken;
+function normalizeBanValue(kind, v){
+  var s = String(v == null ? "" : v).trim().toLowerCase();
+  if (kind === "x") s = s.replace(/^@+/, "");
+  return s;
+}
+function isBannedEntry(riot, handle){
+  if (!bansList || !bansList.length) return false;
+  var r = normalizeBanValue("riot", riot);
+  var x = normalizeBanValue("x", handle);
+  for (var i = 0; i < bansList.length; i++){
+    var b = bansList[i];
+    var bv = normalizeBanValue(b.kind, b.value);
+    if (b.kind === "x" && x && bv === x) return true;
+    if (b.kind === "riot" && r && bv === r) return true;
+  }
+  return false;
+}
+function isBannedInput(riot, handle){ return isBannedEntry(riot, handle); }
+function rpcCall(name, body){
+  return fetch(RPC + name, { method: "POST", headers: headers(), body: JSON.stringify(body || {}) })
+    .then(function(r){
+      if (!r.ok) return null;
+      return r.json().catch(function(){ return null; });
+    }).catch(function(){ return null; });
+}
+function fetchBans(){
+  return rpcCall("public_bans", {}).then(function(data){
+    if (Array.isArray(data)) bansList = data;
+    else if (data && Array.isArray(data.public_bans)) bansList = data.public_bans;
+    else bansList = [];
+    renderAdminBanList();
+    try{ if (typeof renderTabs === "function") renderTabs(); }catch(e){}
+    try{ if (typeof renderList === "function" && typeof state !== "undefined" && !state.loading) renderList(); }catch(e){}
+    try{ if (typeof renderMembers === "function" && typeof mState !== "undefined" && !mState.loading) renderMembers(); }catch(e){}
+    return bansList;
+  });
+}
+function handleAdminExpired(){
+  exitAdminMode(false);
+  toast("管理者セッションの有効期限が切れました。再度ログインしてください");
+}
+function exitAdminMode(callLogout){
+  if (callLogout && adminToken){
+    rpcCall("admin_logout", { tok: adminToken });
+  }
+  adminToken = null;
+  isAdminMode = false;
+  try { sessionStorage.removeItem("lol_admin_token"); } catch(e){}
+  updateAdminIndicator();
+  try { renderList(); } catch(e){}
+  try { renderMembers(); } catch(e){}
+}
+function enterAdminMode(tok){
+  adminToken = tok;
+  isAdminMode = true;
+  try { sessionStorage.setItem("lol_admin_token", tok); } catch(e){}
+  updateAdminIndicator();
+}
+function updateAdminIndicator(){
+  var ind = document.getElementById("adminIndicator");
+  if (ind) ind.hidden = !isAdminMode;
+  var entry = document.getElementById("adminEntryBtn");
+  if (entry) entry.textContent = isAdminMode ? "管理者（ログイン中）" : "管理者";
+}
+function renderAdminBanList(){
+  var wrap = document.getElementById("adminBanList");
+  var empty = document.getElementById("adminBanEmpty");
+  if (!wrap) return;
+  if (!bansList.length){ wrap.innerHTML = ""; if (empty) empty.hidden = false; return; }
+  if (empty) empty.hidden = true;
+  wrap.innerHTML = bansList.map(function(b){
+    var kindLabel = b.kind === "x" ? "Xアカウント" : "Riot ID";
+    var disp = b.kind === "x" ? "@" + esc(b.value) : esc(b.value);
+    return '<div class="ban-row"><span class="ban-kind">' + esc(kindLabel) + '</span><span class="ban-val">' + disp + '</span><button type="button" data-unban-kind="' + esc(b.kind) + '" data-unban-value="' + esc(b.value) + '">解除</button></div>';
+  }).join("");
+  Array.prototype.forEach.call(wrap.querySelectorAll("[data-unban-kind]"), function(btn){
+    btn.addEventListener("click", function(){
+      var k = btn.getAttribute("data-unban-kind");
+      var v = btn.getAttribute("data-unban-value");
+      adminUnban(k, v);
+    });
+  });
+}
+function adminBan(kind, value){
+  var nv = normalizeBanValue(kind, value);
+  if (!nv){ toast("値を入力してください"); return Promise.resolve(false); }
+  if (!adminToken){ handleAdminExpired(); return Promise.resolve(false); }
+  return rpcCall("admin_ban", { tok: adminToken, p_kind: kind, p_value: nv }).then(function(res){
+    if (res === false || res === null){ handleAdminExpired(); return false; }
+    toast("利用停止にしました：" + nv);
+    return fetchBans().then(function(){ try{ renderTabs(); renderList(); }catch(e){} try{ renderMembers(); }catch(e){} return true; });
+  });
+}
+function adminUnban(kind, value){
+  var nv = normalizeBanValue(kind, value);
+  if (!adminToken){ handleAdminExpired(); return; }
+  rpcCall("admin_unban", { tok: adminToken, p_kind: kind, p_value: nv }).then(function(res){
+    if (res === false || res === null){ handleAdminExpired(); return; }
+    toast("利用停止を解除しました：" + nv);
+    fetchBans().then(function(){ try{ renderTabs(); renderList(); }catch(e){} try{ renderMembers(); }catch(e){} });
+  });
+}
+function adminDeletePost(id){
+  if (!adminToken){ handleAdminExpired(); return; }
+  rpcCall("admin_delete_post", { tok: adminToken, pid: id }).then(function(res){
+    if (res === false || res === null){ handleAdminExpired(); return; }
+    state.posts = state.posts.filter(function(p){ return String(p.id) !== String(id); });
+    toast("管理者権限で投稿を削除しました");
+    renderTabs(); renderList();
+    loadPosts();
+  });
+}
+function adminDeleteMember(id){
+  if (!adminToken){ handleAdminExpired(); return; }
+  rpcCall("admin_delete_member", { tok: adminToken, mid: id }).then(function(res){
+    if (res === false || res === null){ handleAdminExpired(); return; }
+    mState.members = mState.members.filter(function(m){ return String(m.id) !== String(id); });
+    toast("管理者権限でメンバー登録を削除しました");
+    renderMembers();
+    loadMembers();
+  });
+}
+function adminBanEntry(entry){
+  if (!entry) return;
+  var promises = [];
+  if (entry.x_handle) promises.push(adminBan("x", entry.x_handle));
+  if (entry.riot_id) promises.push(adminBan("riot", entry.riot_id));
+  Promise.all(promises).then(function(){
+    try{ renderTabs(); renderList(); }catch(e){}
+    try{ renderMembers(); }catch(e){}
+  });
+}
+var NOW_MARK = "\u3010\u4ECA\u3059\u3050\u3011";
+  var BOARD_URL = "https://genki0720mana-prog.github.io/lol-tools/matching.html";
+var QUEUES = ["すべて", "ランク（ソロ/デュオ）", "ドラフトピック", "ランク（フレックス）", "ランク5v5", "LoL大会"];
+/* Queue names use the LoL client's in-game wording.
+   Legacy rows may be stored with the old names (「ランクマッチ」,
+   「フレックスランク」, 「5v5ランク」) or long variants
+   such as 「ランクマッチ（ソロ/デュオ）」/「5v5ランク（フルパ）」 —
+   normalize on read so they count, filter and display under the new name. */
+function normalizeQueue(q){
+  var s = String(q == null ? "" : q).trim();
+  if (s.indexOf("ランク（ソロ/デュオ）") === 0 || s.indexOf("ランクマッチ") === 0) return "ランク（ソロ/デュオ）";
+  if (s.indexOf("ランク（フレックス）") === 0 || s.indexOf("フレックスランク") === 0) return "ランク（フレックス）";
+  if (s.indexOf("ランク5v5") === 0 || s.indexOf("5v5ランク") === 0) return "ランク5v5";
+  return s;
+}
+var ROLES = ["TOP", "JG", "MID", "ADC", "SUP", "誰でも"];
+var MEMBER_ROLES = ["TOP", "JG", "MID", "BOT", "SUP", "どこでも"];
+function roleLabel(r){ if (r === "ADC") return "BOT"; if (r === "誰でも") return "どこでも"; return r; }
+
+var state = { posts: [], queue: "すべて", kind: "all", role: "", vc: "", keyword: "", openOnly: true, nowOnly: false, loading: true, error: false};
+var wantedSelected = {};
+var wantedRankSelected = {};
+var nowOn = false;
+/* Board rank filter: same pill-chip multi-select as the member search
+   (「募集ランク」). No chip selected = no rank filtering; otherwise a post
+   matches when its wanted_ranks (the ranks it is recruiting, stored as a
+   comma-separated tier list) contains at least one selected tier.
+   Legacy posts with null/empty wanted_ranks fall back to matching their
+   rank_tier (the poster's own rank), preserving the old behavior. */
+var BOARD_RANK_TIERS = ["ランクなし", "アイアン", "ブロンズ", "シルバー", "ゴールド", "プラチナ", "エメラルド", "ダイヤモンド", "マスター", "グランドマスター", "チャレンジャー"];
+var boardRankSelected = {};
+function selectedBoardRanks(){ return BOARD_RANK_TIERS.filter(function(r){ return boardRankSelected[r]; }); }
+/* posts.wanted_ranks is a comma-separated tier list (null = 全ランク可). */
+function parseWantedRanks(s){ return String(s == null ? "" : s).split(",").map(function(t){ return t.trim(); }).filter(Boolean); }
+function postMatchesRanks(p, sel){
+var wr = parseWantedRanks(p.wanted_ranks);
+if (wr.length) return wr.some(function(t){ return sel.indexOf(t) !== -1; });
+return sel.indexOf(p.rank_tier) !== -1;
+}
+
+function headers(extra){
+var h = { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json"};
+if (extra) for (var k in extra) h[k] = extra[k];
+return h;
+}
+function esc(s){
+return String(s == null? "": s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function timeAgo(iso){
+var t = new Date(iso).getTime();
+if (isNaN(t)) return "";
+var diff = Date.now() - t, min = Math.floor(diff / 60000);
+if (min < 1) return "たった今";
+if (min < 60) return min + "分前";
+var h = Math.floor(min / 60);
+if (h < 24) return h + "時間前";
+var d = Math.floor(h / 24);
+if (d < 7) return d + "日前";
+var dt = new Date(iso);
+return (dt.getMonth() + 1) + "/" + dt.getDate();
+}
+/* ---------- localStorage helpers ---------- */
+function lsGet(key){ try { var v = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(v)? v: [];} catch(e){ return [];}}
+function lsAdd(key, id){ try { var a = lsGet(key); if (a.indexOf(String(id)) === -1) a.push(String(id)); localStorage.setItem(key, JSON.stringify(a));} catch(e){}}
+function lsHas(key, id){ return lsGet(key).indexOf(String(id))!== -1;}
+
+/* ---------- Expiry / visibility ---------- */
+function postExpiry(p){
+if (p.expires_at) { var t = new Date(p.expires_at).getTime(); return isNaN(t)? null: t;}
+var c = new Date(p.created_at).getTime();
+return isNaN(c)? null: c + 24 * 3600 * 1000;
+}
+function isExpiredPost(p){ var e = postExpiry(p); return e!== null && e <= Date.now();}
+function isHiddenPost(p){ return isExpiredPost(p) || Number(p.report_count || 0) >= 3 || isBannedEntry(p.riot_id, p.x_handle);}
+function visiblePosts(){ return state.posts.filter(function(p){ return!isHiddenPost(p);});}
+function isNowPost(p){ return String(p.play_time || "").indexOf(NOW_MARK) !== -1; }
+/* Person keyword search: partial, case-insensitive match on riot_id OR
+   x_handle. A leading @ in the query is stripped, and handles are compared
+   without their @, so "PlayerName", "name#jp1" and "@account" all match. */
+function normalizeKeyword(q){ return String(q || "").trim().replace(/^@+/, "").toLowerCase();}
+function matchPerson(riot, handle, kw){
+if (!kw) return true;
+var r = String(riot || "").toLowerCase();
+var h = String(handle || "").replace(/^@+/, "").toLowerCase();
+return r.indexOf(kw) !== -1 || h.indexOf(kw) !== -1;
+}
+function cleanPlayTime(p){ return String(p.play_time || "").split(NOW_MARK).join("").trim(); }
+function isOldMember(m){ var c = new Date(m.created_at).getTime(); return!isNaN(c) && (Date.now() - c) > 30 * 24 * 3600 * 1000;}
+function isHiddenMember(m){ return isOldMember(m) || Number(m.report_count || 0) >= 3 || isBannedEntry(m.riot_id, m.x_handle);}
+
+/* ---------- Copy / OP.GG ---------- */
+function copyText(text, msg){
+function done(){ toast(msg || "コピーしました");}
+if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(function(){ toast("コピーできませんでした");});
+else {
+var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+try { document.execCommand("copy"); done();} catch(e){ toast("コピーできませんでした");}
+document.body.removeChild(ta);
+}
+}
+function opggUrl(riot){
+var r = String(riot || "").trim(), idx = r.indexOf("#");
+if (idx >= 0) return "https://op.gg/lol/summoners/jp/" + encodeURIComponent(r.slice(0, idx).trim()) + "-" + encodeURIComponent(r.slice(idx + 1).trim());
+return "https://op.gg/lol/summoners/jp/" + encodeURIComponent(r);
+}
+function xSvg(){
+return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.5h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4zm-1.2 18h1.9L7.4 4H5.4l12.3 16.1z"/></svg>';
+}
+
+/* ---------- Toast ---------- */
+var toastEl = document.getElementById("toast"), toastTimer = null;
+function toast(msg){
+toastEl.textContent = msg; toastEl.classList.add("show");
+clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove("show");}, 3200);
+}
+
+/* ---------- Confirm dialog ---------- */
+var dialog = document.getElementById("confirmDialog");
+var confirmOk = document.getElementById("confirmOk");
+var pendingAction = null;
+function confirmAction(title, text, okLabel, okClass, fn){
+document.getElementById("confirmTitle").textContent = title;
+document.getElementById("confirmText").textContent = text;
+confirmOk.textContent = okLabel; confirmOk.className = okClass;
+pendingAction = fn;
+if (typeof dialog.showModal === "function") dialog.showModal(); else fn();
+}
+document.getElementById("confirmCancel").addEventListener("click", function(){ dialog.close();});
+confirmOk.addEventListener("click", function(){ dialog.close(); if (pendingAction) pendingAction(); pendingAction = null;});
+
+/* ---------- PIN dialog ---------- */
+var pinDialog = document.getElementById("pinDialog");
+var pinInput = document.getElementById("pinInput");
+var pinResolve = null;
+function askPin(){
+return new Promise(function(resolve){
+pinResolve = resolve; pinInput.value = "";
+if (typeof pinDialog.showModal === "function") { pinDialog.showModal(); setTimeout(function(){ pinInput.focus();}, 50);}
+else { var v = window.prompt? null: null; resolve(null);}
+});
+}
+document.getElementById("pinCancel").addEventListener("click", function(){ pinDialog.close(); if (pinResolve) pinResolve(null); pinResolve = null;});
+document.getElementById("pinOk").addEventListener("click", function(){ var v = pinInput.value.trim(); pinDialog.close(); if (pinResolve) pinResolve(v); pinResolve = null;});
+
+/* Authorize close/delete. The PIN itself is never downloaded: list queries
+   exclude the pin column, and a PIN is verified by a server-side filter
+   query (pin=eq.<entered>) that returns only the row id on a match.
+   Own entry (localStorage) -> "own"; legacy entry (pin is null) -> "legacy";
+   correct PIN -> "pin"; anything else -> false. */
+function authorize(entry, ownKey, base){
+if (!entry || !entry.id) return Promise.resolve("legacy");
+if (lsHas(ownKey, entry.id)) return Promise.resolve("own");
+var idq = base + "?id=eq." + encodeURIComponent(entry.id);
+return fetch(idq + "&pin=is.null&select=id", { headers: headers() })
+.then(function(r){ return r.ok ? r.json() : []; })
+.then(function(rows){
+if (rows && rows.length) return "legacy";
+return askPin().then(function(v){
+if (v === null) return false;
+return fetch(idq + "&pin=eq." + encodeURIComponent(v) + "&select=id", { headers: headers() })
+.then(function(r){ return r.ok ? r.json() : []; })
+.then(function(m){ if (m && m.length) return "pin"; toast("パスワードが違います"); return false; })
+.catch(function(){ return false; });
+});
+})
+.catch(function(){ toast("確認に失敗しました。通信状況を確認してください"); return false; });
+}
+function guardManage(entry, ownKey, base, title, text, okLabel, okClass, fn){
+authorize(entry, ownKey, base).then(function(result){
+if (!result) return;
+if (result === "pin") { fn(); return; }
+confirmAction(title, text, okLabel, okClass, fn);
+});
+}
+function guardEdit(entry, ownKey, base, title, text, okLabel, fn){
+authorize(entry, ownKey, base).then(function(result){
+if (!result) return;
+if (result === "own" || result === "pin") { fn(); return; }
+confirmAction(title, text, okLabel, "confirm-close", fn);
+});
+}
+
+/* ---------- Report ---------- */
+function doReport(kind, entry){
+var repKey = kind === "member"? "lol_reported_members": "lol_reported_posts";
+if (lsHas(repKey, entry.id)) { toast("この投稿はすでに通報済みです"); return;}
+var url = (kind === "member"? MREST: REST) + "?id=eq." + encodeURIComponent(entry.id);
+fetch(url + "&select=report_count", { headers: headers()})
+.then(function(r){ if (!r.ok) throw new Error(); return r.json();})
+.then(function(rows){
+var cur = rows && rows[0]? Number(rows[0].report_count || 0): Number(entry.report_count || 0);
+return fetch(url, { method: "PATCH", headers: headers({ "Prefer": "return=representation"}), body: JSON.stringify({ report_count: cur + 1})});
+})
+.then(function(r){ if (!r.ok) throw new Error(); return r.json();})
+.then(function(){
+lsAdd(repKey, entry.id);
+if (kind === "member") { mState.members = mState.members.map(function(m){ if (m.id === entry.id) m.report_count = Number(m.report_count || 0) + 1; return m;}); renderMembers(); try{ renderTabs(); renderList(); }catch(e){}}
+else { state.posts = state.posts.map(function(p){ if (p.id === entry.id) p.report_count = Number(p.report_count || 0) + 1; return p;}); renderTabs(); renderList(); try{ renderMembers(); }catch(e){}}
+toast("通報しました。ご協力ありがとうございます");
+})
+.catch(function(){ toast("通報に失敗しました。もう一度お試しください");});
+}
+function guardReport(kind, entry){
+var repKey = kind === "member"? "lol_reported_members": "lol_reported_posts";
+if (lsHas(repKey, entry.id)) { toast("この投稿はすでに通報済みです"); return;}
+confirmAction("この投稿を通報しますか？", "不適切な内容だと運営に知らせます。通報が3件以上集まった投稿は自動で非表示になります。同じ投稿への通報は1回までです。", "通報する", "confirm-danger", function(){ doReport(kind, entry);});
+}
+
+/* ---------- Tabs (queue pills with combined post + member counts) ---------- */
+var tabsEl = document.getElementById("queueTabs");
+function renderTabs(){
+var vp = visiblePosts();
+var vm = visibleMembers();
+tabsEl.innerHTML = QUEUES.map(function(q){
+var count;
+if (q === "すべて") count = vp.length + vm.length;
+else count = vp.filter(function(p){ return normalizeQueue(p.queue) === q; }).length + vm.filter(function(m){ return !m.queue || normalizeQueue(m.queue) === q; }).length;
+return '<button type="button" role="tab" class="tab" data-queue="' + esc(q) + '" aria-selected="' + (state.queue === q) + '">' + esc(q) + '<span class="count">' + count + '</span></button>';
+}).join("");
+Array.prototype.forEach.call(tabsEl.querySelectorAll(".tab"), function(btn){
+btn.addEventListener("click", function(){ state.queue = btn.getAttribute("data-queue"); renderTabs(); renderList();});
+});
+}
+
+/* ---------- Wanted roles picker ---------- */
+var pickerEl = document.getElementById("wantedPicker");
+function renderPicker(){
+pickerEl.innerHTML = ROLES.map(function(r){
+return '<button type="button" class="role-chip" data-role="' + esc(r) + '" aria-pressed="' + (wantedSelected[r]? "true": "false") + '">' + esc(roleLabel(r)) + '</button>';
+}).join("");
+Array.prototype.forEach.call(pickerEl.querySelectorAll(".role-chip"), function(chip){
+chip.addEventListener("click", function(){
+var r = chip.getAttribute("data-role");
+wantedSelected[r] =!wantedSelected[r];
+chip.setAttribute("aria-pressed", wantedSelected[r]? "true": "false");
+});
+});
+}
+renderPicker();
+
+/* ---------- Wanted ranks picker (post form 「募集ランク」) ----------
+   Same tier list and chip style as the search rank chips. None selected
+   = 全ランク可 (saved as null in posts.wanted_ranks). */
+var wantedRankPickerEl = document.getElementById("wantedRankPicker");
+function renderWantedRankPicker(){
+if (!wantedRankPickerEl) return;
+wantedRankPickerEl.innerHTML = BOARD_RANK_TIERS.map(function(r){
+return '<button type="button" class="rank-chip" data-wrank="' + esc(r) + '" aria-pressed="' + (wantedRankSelected[r] ? "true" : "false") + '">' + esc(r) + '</button>';
+}).join("");
+Array.prototype.forEach.call(wantedRankPickerEl.querySelectorAll(".rank-chip"), function(chip){
+chip.addEventListener("click", function(){
+var r = chip.getAttribute("data-wrank");
+wantedRankSelected[r] = !wantedRankSelected[r];
+chip.setAttribute("aria-pressed", wantedRankSelected[r] ? "true" : "false");
+});
+});
+}
+renderWantedRankPicker();
+
+/* ---------- Headcount (max 5 for every queue) ---------- */
+function maxHeadcount(){ return 5; }
+function rebuildCountOptions(){
+  var max = 5;
+  var curEl = document.getElementById("fCurrent");
+  var remEl = document.getElementById("fRemain");
+  var cur = parseInt(curEl.value, 10); if (isNaN(cur)) cur = 1;
+  var rem = parseInt(remEl.value, 10); if (isNaN(rem)) rem = 1;
+  cur = Math.min(Math.max(cur, 1), max);
+  rem = Math.min(Math.max(rem, 1), max - 1);
+  var curHtml = "", remHtml = "", i;
+  for (i = 1; i <= max; i++) curHtml += '<option value="' + i + '"' + (i === cur ? " selected" : "") + '>' + i + '人</option>';
+  for (i = 1; i <= max - 1; i++) remHtml += '<option value="' + i + '"' + (i === rem ? " selected" : "") + '>あと' + i + '人</option>';
+  curEl.innerHTML = curHtml; remEl.innerHTML = remHtml;
+  curEl.value = String(cur); remEl.value = String(rem);
+  var err = document.getElementById("remainErrMsg");
+  if (err) err.textContent = "現在の人数＋募集人数は" + max + "人までです";
+}
+rebuildCountOptions();
+
+/* ---------- Now toggle (form) ---------- */
+var nowToggle = document.getElementById("nowToggle");
+nowToggle.addEventListener("click", function(){
+nowOn =!nowOn;
+nowToggle.setAttribute("aria-pressed", nowOn? "true": "false");
+});
+
+/* ---------- Filters ---------- */
+/* Rank multi-select chips for the board, same UI/behavior as mRankPicker */
+var rankPickerEl = document.getElementById("rankPicker");
+function renderRankPicker(){
+if (!rankPickerEl) return;
+rankPickerEl.innerHTML = BOARD_RANK_TIERS.map(function(r){
+return '<button type="button" class="rank-chip" data-rank="' + esc(r) + '" aria-pressed="' + (boardRankSelected[r] ? "true" : "false") + '">' + esc(r) + '</button>';
+}).join("");
+Array.prototype.forEach.call(rankPickerEl.querySelectorAll(".rank-chip"), function(chip){
+chip.addEventListener("click", function(){
+var r = chip.getAttribute("data-rank");
+boardRankSelected[r] = !boardRankSelected[r];
+chip.setAttribute("aria-pressed", boardRankSelected[r] ? "true" : "false");
+renderList();
+});
+});
+}
+renderRankPicker();
+
+/* 種類 chips （すべて / 募集のみ / 参加希望のみ) */
+var kindChips = document.querySelectorAll(".kind-chip");
+function renderKindChips(){
+Array.prototype.forEach.call(kindChips, function(chip){
+chip.setAttribute("aria-pressed", chip.getAttribute("data-kind") === state.kind ? "true" : "false");
+});
+}
+Array.prototype.forEach.call(kindChips, function(chip){
+chip.addEventListener("click", function(){ state.kind = chip.getAttribute("data-kind"); renderKindChips(); renderList(); });
+});
+
+document.getElementById("keywordFilter").addEventListener("input", function(e){ state.keyword = normalizeKeyword(e.target.value); renderList();});
+document.getElementById("roleFilter").addEventListener("change", function(e){ state.role = e.target.value; renderList();});
+document.getElementById("vcFilter").addEventListener("change", function(e){ state.vc = e.target.value; renderList();});
+var openOnlyBtn = document.getElementById("openOnlyBtn");
+openOnlyBtn.addEventListener("click", function(){
+state.openOnly =!state.openOnly;
+openOnlyBtn.setAttribute("aria-pressed", state.openOnly? "true": "false");
+renderList();
+});
+var nowOnlyBtn = document.getElementById("nowOnlyBtn");
+var nowHint = document.getElementById("nowHint");
+nowOnlyBtn.addEventListener("click", function(){
+state.nowOnly =!state.nowOnly;
+nowOnlyBtn.setAttribute("aria-pressed", state.nowOnly? "true": "false");
+if (nowHint) nowHint.hidden = !state.nowOnly;
+renderList();
+});
+document.getElementById("boardClearBtn").addEventListener("click", function(){
+state.queue = "すべて"; state.kind = "all"; state.role = ""; state.vc = ""; state.keyword = "";
+state.openOnly = true; state.nowOnly = false;
+boardRankSelected = {}; renderRankPicker(); renderKindChips();
+document.getElementById("keywordFilter").value = "";
+document.getElementById("roleFilter").value = "";
+document.getElementById("vcFilter").value = "";
+openOnlyBtn.setAttribute("aria-pressed", "true");
+nowOnlyBtn.setAttribute("aria-pressed", "false");
+if (nowHint) nowHint.hidden = true;
+renderTabs(); renderList();
+});
+document.getElementById("refreshBtn").addEventListener("click", function(){ loadPosts(); loadMembers();});
+document.getElementById("retryBtn").addEventListener("click", function(){ loadPosts(); loadMembers();});
+
+/* ---------- Unified list (posts + members mixed, newest first) ---------- */
+var listArea = document.getElementById("listArea");
+var listCount = document.getElementById("listCount");
+var errorBanner = document.getElementById("errorBanner");
+
+function splitTokens(s){ return String(s || "").split(/[,\s、・/]+/).map(function(t){ return t.trim(); }).filter(Boolean); }
+function visibleMembers(){ return mState.members.filter(function(m){ return !isHiddenMember(m); }); }
+/* VC matching, applied to both kinds. A missing VC counts as どちらでも可.
+   Discord可 / ゲーム内VCのみ searches also match どちらでも可 entries;
+   VCなし matches only VCなし entries (posts store VCなし（聞き専可）). */
+function vcMatches(entryVc, filter){
+if (!filter) return true;
+var v = entryVc ? String(entryVc) : "どちらでも可";
+if (filter === "Discord可" || filter === "ゲーム内VCのみ") return v === filter || v === "どちらでも可";
+if (filter === "VCなし") return v.indexOf("VCなし") === 0;
+return true;
+}
+/* Role matching. Posts store wanted_roles with ADC / 誰でも； members store
+   roles with BOT / どこでも. Anywhere entries （誰でも/どこでも) match any
+   specific role; the どこでも filter shows only anywhere entries. */
+function postRoleMatch(p, role){
+var arr = String(p.wanted_roles || "誰でも").split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+if (role === "どこでも") return arr.indexOf("誰でも") !== -1 || arr.indexOf("どこでも") !== -1;
+if (arr.indexOf("誰でも") !== -1 || arr.indexOf("どこでも") !== -1) return true;
+if (arr.indexOf(role) !== -1) return true;
+if (role === "BOT" && arr.indexOf("ADC") !== -1) return true;
+return false;
+}
+function memberRoleMatch(m, role){
+var tokens = splitTokens(m.roles); if (!tokens.length) tokens = ["どこでも"];
+if (role === "どこでも") return tokens.indexOf("どこでも") !== -1;
+return tokens.indexOf(role) !== -1 || tokens.indexOf("どこでも") !== -1;
+}
+function itemTime(it){ var t = new Date(it.e.created_at).getTime(); return isNaN(t) ? 0 : t; }
+
+function filteredItems(){
+var selRanks = selectedBoardRanks();
+var items = [];
+visiblePosts().forEach(function(p){ items.push({ kind: "post", e: p }); });
+visibleMembers().forEach(function(m){ items.push({ kind: "member", e: m }); });
+items = items.filter(function(it){
+var e = it.e;
+if (state.kind !== "all" && it.kind !== state.kind) return false;
+if (state.queue !== "すべて"){
+if (it.kind === "post"){ if (normalizeQueue(e.queue) !== state.queue) return false; }
+else if (e.queue && normalizeQueue(e.queue) !== state.queue) return false;
+}
+if (state.openOnly && e.status !== "open") return false;
+if (state.nowOnly && (it.kind !== "post" || !isNowPost(e))) return false;
+if (selRanks.length){
+if (it.kind === "post"){ if (!postMatchesRanks(e, selRanks)) return false; }
+else if (selRanks.indexOf(e.rank_tier) === -1) return false;
+}
+if (state.role){
+if (it.kind === "post"){ if (!postRoleMatch(e, state.role)) return false; }
+else if (!memberRoleMatch(e, state.role)) return false;
+}
+if (!vcMatches(e.vc, state.vc)) return false;
+if (!matchPerson(e.riot_id, e.x_handle, state.keyword)) return false;
+return true;
+});
+items.sort(function(a, b){ return itemTime(b) - itemTime(a); });
+return items;
+}
+
+function postCardHtml(p){
+var closed = p.status!== "open";
+var handle = String(p.x_handle || "").replace(/^@+/, "").trim();
+var wantedArr = String(p.wanted_roles || "誰でも").split(",").map(function(s){ return roleLabel(s.trim());}).filter(Boolean);
+var wantedRankArr = parseWantedRanks(p.wanted_ranks);
+var riot = String(p.riot_id || "");
+var remain = (p.wanted_count!= null && p.current_count!= null)? Math.max(0, Number(p.wanted_count) - Number(p.current_count)): null;
+var pt = cleanPlayTime(p);
+var qName = normalizeQueue(p.queue);
+var shareText = "" + qName + (p.rank_tier? " / " + p.rank_tier: "") + " / 募集ロール: " + wantedArr.join("・") + (remain!== null? " / あと" + remain + "人": "") + (pt? " / " + pt: "") + "\nメンバー募集中です！連絡は掲示板から👇\n" + BOARD_URL + "\n#lol募集";
+return '<article class="post' + (closed? " is-closed": "") + '">' +
+'<div class="post-top">' +
+'<span class="badge badge-kind-post">募集</span>' +
+'<span class="badge badge-queue">' + esc(qName) + '</span>' +
+(isNowPost(p)? '<span class="now-badge">⚡ 今すぐ</span>': "") +
+(closed? '<span class="badge badge-closed">締切済み</span>': '<span class="badge badge-open">● 募集中</span>') +
+(p.rank_tier? '<span class="badge badge-rank">' + esc(p.rank_tier) + '</span>': "") +
+(remain!== null &&!closed ? '<span class="remain-badge">あと' + remain + '人</span>': "") +
+'<span class="post-time">' + esc(timeAgo(p.created_at)) + '</span>' +
+'</div>' +
+'<div class="riot-line"><span class="riot-id">' + (p.beginner ? '<span class="beginner-mark" title="初心者" aria-label="初心者">🔰</span>' : '') + esc(riot) + '</span>' +
+'<button type="button" class="mini-btn" data-copy="' + esc(riot) + '">Riot IDをコピー</button>' +
+'<a class="mini-btn" href="' + esc(opggUrl(riot)) + '" target="_blank" rel="noopener noreferrer">OP.GGで見る</a></div>' +
+'<dl class="meta">' +
+(p.main_role? '<div><dt>メイン</dt><dd>' + esc(roleLabel(p.main_role)) + '</dd></div>': "") +
+'<div><dt>募集ランク</dt><dd>' + (wantedRankArr.length ? wantedRankArr.map(esc).join("・") : "全ランク可") + '</dd></div>' +
+((p.current_count!= null && p.wanted_count!= null)? '<div><dt>人数</dt><dd>' + Number(p.current_count) + ' / ' + Number(p.wanted_count) + '人</dd></div>': "") +
+(p.vc? '<div><dt>VC</dt><dd>' + esc(p.vc) + '</dd></div>': "") +
+'</dl>' +
+(pt? '<p style="margin:10px 0 0;font-size:15.5px"><strong>プレイ時間帯：</strong>' + esc(pt) + '</p>': "") +
+'<div class="roles-line"><span class="lbl">募集ロール</span>' + wantedArr.map(function(r){ return '<span class="role-tag">' + esc(r) + '</span>';}).join("") + '</div>' +
+'<p class="comment">' + esc(p.comment) + '</p>' +
+'<div class="post-actions">' +
+'<div class="post-actions-row post-actions-row--contact">' +
+(handle? '<a class="x-btn" href="https://x.com/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer">' + xSvg() + 'Xで連絡する（プロフィールを開く）</a>' +
+'<span class="x-handle-label" data-copy="@' + esc(handle) + '" title="タップでコピー">@' + esc(handle) + '</span>': "") +
+'<button type="button" class="share-btn" data-share="' + esc(shareText) + '">Xでシェア</button>' +
+'</div>' +
+'<div class="post-actions-row post-actions-row--manage">' +
+'<button type="button" class="ghost-btn" data-action="edit" data-id="' + esc(p.id) + '">編集</button>' +
+(!closed? '<button type="button" class="ghost-btn" data-action="close" data-id="' + esc(p.id) + '">締め切る</button>': "") +
+'<button type="button" class="ghost-btn danger" data-action="delete" data-id="' + esc(p.id) + '">削除</button>' +
+'<button type="button" class="report-btn" data-action="report" data-id="' + esc(p.id) + '">通報</button>' +
+(isAdminMode ? '<button type="button" class="admin-danger-btn" data-admin-delete-post="' + esc(p.id) + '">管理者削除</button><button type="button" class="admin-ban-btn" data-admin-ban-post="' + esc(p.id) + '">BAN</button>' : "") +
+'</div>' +
+'</div></article>';
+}
+
+function memberCardHtml(m){
+var closed = m.status !== "open";
+var handle = String(m.x_handle || "").replace(/^@+/, "").trim();
+var rolesArr = splitTokens(m.roles); if (!rolesArr.length) rolesArr = ["どこでも"];
+var tagsArr = splitTokens(m.tournament_tags);
+var riot = String(m.riot_id || "");
+return '<article class="post' + (closed ? " is-closed" : "") + '">' +
+'<div class="post-top">' +
+'<span class="badge badge-kind-member">参加希望</span>' +
+(m.queue ? '<span class="badge badge-queue">' + esc(normalizeQueue(m.queue)) + '</span>' : "") +
+(closed ? '<span class="badge badge-closed">締切済み</span>' : '<span class="badge badge-open">● 募集中</span>') +
+(m.rank_tier ? '<span class="badge badge-rank">現在 ' + esc(m.rank_tier) + '</span>' : "") +
+(m.peak_rank ? '<span class="badge badge-rank">最高 ' + esc(m.peak_rank) + '</span>' : "") +
+'<span class="post-time">' + esc(timeAgo(m.created_at)) + '</span>' +
+'</div>' +
+'<div class="riot-line"><span class="riot-id">' + (m.beginner ? '<span class="beginner-mark" title="初心者" aria-label="初心者">🔰</span>' : '') + esc(riot) + '</span>' +
+'<button type="button" class="mini-btn" data-mcopy="' + esc(riot) + '">Riot IDをコピー</button>' +
+'<a class="mini-btn" href="' + esc(opggUrl(riot)) + '" target="_blank" rel="noopener noreferrer">OP.GGで見る</a></div>' +
+'<dl class="meta">' +
+(m.queue ? '<div><dt>キュー</dt><dd>' + esc(normalizeQueue(m.queue)) + '</dd></div>' : "") +
+(m.vc ? '<div><dt>VC</dt><dd>' + esc(m.vc) + '</dd></div>' : "") +
+'</dl>' +
+'<div class="roles-line"><span class="lbl">ロール</span>' + rolesArr.map(function(r){ return '<span class="role-tag">' + esc(r) + '</span>'; }).join("") + '</div>' +
+(tagsArr.length ? '<div class="roles-line"><span class="lbl">大会タグ</span>' + tagsArr.map(function(t){ return '<span class="tour-tag">' + esc(t) + '</span>'; }).join("") + '</div>' : "") +
+'<p class="comment">' + esc(m.comment) + '</p>' +
+'<div class="post-actions">' +
+'<div class="post-actions-row post-actions-row--contact">' +
+(handle ? '<a class="x-btn" href="https://x.com/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer">' + xSvg() + 'Xで連絡する（プロフィールを開く）</a>' +
+'<span class="x-handle-label" data-mcopy="@' + esc(handle) + '" title="タップでコピー">@' + esc(handle) + '</span>' : "") +
+'</div>' +
+'<div class="post-actions-row post-actions-row--manage">' +
+'<button type="button" class="ghost-btn" data-maction="edit" data-mid="' + esc(m.id) + '">編集</button>' +
+(!closed ? '<button type="button" class="ghost-btn" data-maction="close" data-mid="' + esc(m.id) + '">締め切る</button>' : "") +
+'<button type="button" class="ghost-btn danger" data-maction="delete" data-mid="' + esc(m.id) + '">削除</button>' +
+'<button type="button" class="report-btn" data-maction="report" data-mid="' + esc(m.id) + '">通報</button>' +
+(isAdminMode ? '<button type="button" class="admin-danger-btn" data-admin-delete-member="' + esc(m.id) + '">管理者削除</button><button type="button" class="admin-ban-btn" data-admin-ban-member="' + esc(m.id) + '">BAN</button>' : "") +
+'</div>' +
+'</div></article>';
+}
+
+function renderList(){
+document.getElementById("statPosts").textContent = visiblePosts().length;
+document.getElementById("statMembers").textContent = visibleMembers().length;
+try { renderTagSuggestions(); } catch(e){}
+if (state.loading || mState.loading){
+listArea.innerHTML = '<div class="state-box"><div class="spinner" aria-hidden="true"></div><b>投稿を読み込んでいます…</b><p>みんなの投稿を取得中です。</p></div>';
+listCount.textContent = ""; return;
+}
+if (state.error && mState.error){
+listArea.innerHTML = '<div class="state-box"><b>投稿を表示できませんでした</b><p>通信状況を確認して、「再読み込み」ボタンからもう一度お試しください。</p></div>';
+listCount.textContent = ""; return;
+}
+errorBanner.classList.toggle("show", !!(state.error || mState.error));
+var list = filteredItems();
+listCount.textContent = list.length + "件";
+if (!list.length){
+listArea.innerHTML = '<div class="state-box"><b>条件に合う投稿がありません</b><p>種類・キュー・ランク・ロール・VC・キーワードの絞り込みを変えるか、左のフォームから最初の投稿をしてみてください。</p></div>';
+return;
+}
+listArea.innerHTML = '<div class="posts">' + list.map(function(it){ return it.kind === "post" ? postCardHtml(it.e) : memberCardHtml(it.e); }).join("") + '</div>';
+
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-copy]"), function(el){
+el.addEventListener("click", function(){ copyText(el.getAttribute("data-copy"));});
+});
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-mcopy]"), function(el){
+el.addEventListener("click", function(){ copyText(el.getAttribute("data-mcopy"));});
+});
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-share]"), function(el){
+el.addEventListener("click", function(){ window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(el.getAttribute("data-share")), "_blank", "noopener");});
+});
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-action]"), function(btn){
+btn.addEventListener("click", function(){
+var id = btn.getAttribute("data-id"), action = btn.getAttribute("data-action");
+var entry = state.posts.filter(function(x){ return String(x.id) === String(id);})[0];
+if (action === "report") { if (entry) guardReport("post", entry); return;}
+if (action === "edit") { if (entry) guardEdit(entry, "lol_own_posts", REST, "この募集を編集しますか？", "フォームに現在の内容が読み込まれます。人数などの変更を保存できます。", "編集する", function(){ enterEditPost(entry);}); return;}
+if (action === "close") guardManage(entry, "lol_own_posts", REST, "募集を締め切りますか？", "締め切ると「締切済み」と表示され、募集中の絞り込みでは表示されなくなります。", "締め切る", "confirm-close", function(){ closePost(id);});
+if (action === "delete") guardManage(entry, "lol_own_posts", REST, "この募集を削除しますか？", "削除すると元に戻せません。", "削除する", "confirm-danger", function(){ deletePost(id);});
+});
+});
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-maction]"), function(btn){
+btn.addEventListener("click", function(){
+var id = btn.getAttribute("data-mid"), action = btn.getAttribute("data-maction");
+var entry = mState.members.filter(function(x){ return String(x.id) === String(id); })[0];
+if (action === "report") { if (entry) guardReport("member", entry); return; }
+if (action === "edit") { if (entry) guardEdit(entry, "lol_own_members", MREST, "この登録を編集しますか？", "フォームに現在の内容が読み込まれます。変更を保存できます。", "編集する", function(){ enterEditMember(entry); }); return; }
+if (action === "close") guardManage(entry, "lol_own_members", MREST, "登録を締め切りますか？", "締め切ると「締切済み」と表示され、募集中の絞り込みでは表示されなくなります。", "締め切る", "confirm-close", function(){ closeMember(id); });
+if (action === "delete") guardManage(entry, "lol_own_members", MREST, "この登録を削除しますか？", "削除すると元に戻せません。", "削除する", "confirm-danger", function(){ deleteMember(id); });
+});
+});
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-admin-delete-post]"), function(btn){
+  btn.addEventListener("click", function(){
+    var id = btn.getAttribute("data-admin-delete-post");
+    confirmAction("管理者権限で削除しますか？", "この投稿を管理者権限で強制削除します。元に戻せません。", "管理者削除する", "confirm-danger", function(){ adminDeletePost(id); });
+  });
+});
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-admin-ban-post]"), function(btn){
+  btn.addEventListener("click", function(){
+    var id = btn.getAttribute("data-admin-ban-post");
+    var entry = state.posts.filter(function(x){ return String(x.id) === String(id); })[0];
+    if (!entry) return;
+    confirmAction("このユーザーをBANしますか？", "Xアカウント（@" + String(entry.x_handle||"") + "）と Riot ID（" + String(entry.riot_id||"") + "）の両方を利用停止にします。対象の投稿はすべて非表示になります。", "BANする", "confirm-danger", function(){ adminBanEntry(entry); });
+  });
+});
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-admin-delete-member]"), function(btn){
+  btn.addEventListener("click", function(){
+    var id = btn.getAttribute("data-admin-delete-member");
+    confirmAction("管理者権限で削除しますか？", "この参加希望を管理者権限で強制削除します。元に戻せません。", "管理者削除する", "confirm-danger", function(){ adminDeleteMember(id); });
+  });
+});
+Array.prototype.forEach.call(listArea.querySelectorAll("[data-admin-ban-member]"), function(btn){
+  btn.addEventListener("click", function(){
+    var id = btn.getAttribute("data-admin-ban-member");
+    var entry = mState.members.filter(function(x){ return String(x.id) === String(id); })[0];
+    if (!entry) return;
+    confirmAction("このユーザーをBANしますか？", "Xアカウント（@" + String(entry.x_handle||"") + "）と Riot ID（" + String(entry.riot_id||"") + "）の両方を利用停止にします。対象の登録はすべて非表示になります。", "BANする", "confirm-danger", function(){ adminBanEntry(entry); });
+  });
+});
+}
+/* Legacy alias: older call sites refresh the member view through this name. */
+function renderMembers(){ renderList(); }
+
+/* ---------- Posts REST ---------- */
+function loadPosts(){
+state.loading = true; state.error = false;
+errorBanner.classList.remove("show"); renderList();
+fetchBans();
+fetch(REST + "?select=id,queue,riot_id,beginner,rank_tier,wanted_ranks,main_role,wanted_roles,current_count,wanted_count,play_time,vc,comment,x_handle,status,created_at,expires_at,report_count&order=created_at.desc", { headers: headers()})
+.then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json();})
+.then(function(data){ state.posts = Array.isArray(data)? data: []; state.posts.forEach(function(p){ p.queue = normalizeQueue(p.queue); }); state.loading = false; renderTabs(); renderList(); try{ renderMembers(); }catch(e){}})
+.catch(function(){ state.loading = false; state.error = true; errorBanner.classList.add("show"); renderTabs(); renderList();});
+}
+function closePost(id){
+fetch(REST + "?id=eq." + encodeURIComponent(id), { method: "PATCH", headers: headers({ "Prefer": "return=representation"}), body: JSON.stringify({ status: "closed"})})
+.then(function(res){ if (!res.ok) throw new Error(); state.posts = state.posts.map(function(p){ if (String(p.id) === String(id)) p.status = "closed"; return p;}); toast("募集を締め切りました"); renderTabs(); renderList(); try{ renderMembers(); }catch(e){}})
+.catch(function(){ toast("締め切りに失敗しました。もう一度お試しください");});
+}
+function deletePost(id){
+fetch(REST + "?id=eq." + encodeURIComponent(id), { method: "DELETE", headers: headers()})
+.then(function(res){ if (!res.ok) throw new Error(); state.posts = state.posts.filter(function(p){ return String(p.id)!== String(id);}); toast("募集を削除しました"); renderTabs(); renderList(); try{ renderMembers(); }catch(e){}})
+.catch(function(){ toast("削除に失敗しました。もう一度お試しください");});
+}
+function computeExpiry(kind){
+var now = new Date();
+if (kind === "today") { var e = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59); return e.toISOString();}
+var ms = kind === "3d"? 3 * 24 * 3600 * 1000: kind === "1w"? 7 * 24 * 3600 * 1000: 24 * 3600 * 1000;
+return new Date(Date.now() + ms).toISOString();
+}
+
+/* ---------- Unified form: kind toggle ---------- */
+var form = document.getElementById("postForm");
+var submitBtn = document.getElementById("submitBtn");
+var formKind = "post";
+var editing = null; /* { kind: "post" | "member", id } while editing */
+var mRoleSelected = {};
+
+var mPickerEl = document.getElementById("mRolePicker");
+function renderMPicker(){
+if (!mPickerEl) return;
+mPickerEl.innerHTML = MEMBER_ROLES.map(function(r){
+return '<button type="button" class="role-chip" data-role="' + esc(r) + '" aria-pressed="' + (mRoleSelected[r] ? "true" : "false") + '">' + esc(r) + '</button>';
+}).join("");
+Array.prototype.forEach.call(mPickerEl.querySelectorAll(".role-chip"), function(chip){
+chip.addEventListener("click", function(){
+var r = chip.getAttribute("data-role");
+mRoleSelected[r] = !mRoleSelected[r];
+chip.setAttribute("aria-pressed", mRoleSelected[r] ? "true" : "false");
+});
+});
+}
+renderMPicker();
+
+/* 大会タグ field shows only for 参加希望 with queue = LoL大会 */
+function updateFormTagVisibility(){
+var isTour = formKind === "member" && normalizeQueue(document.getElementById("fQueue").value) === "LoL大会";
+var wrap = document.getElementById("fieldMTags");
+if (wrap) wrap.hidden = !isTour;
+if (!isTour){ var t = document.getElementById("mTags"); if (t) t.value = ""; }
+}
+function updateKindUI(){
+var isPost = formKind === "post";
+var pa = document.getElementById("postFieldsA"); if (pa) pa.hidden = !isPost;
+var pb = document.getElementById("postFieldsB"); if (pb) pb.hidden = !isPost;
+var mf = document.getElementById("memberFields"); if (mf) mf.hidden = isPost;
+var kp = document.getElementById("kindPostBtn"); if (kp){ kp.setAttribute("aria-pressed", isPost ? "true" : "false"); kp.disabled = !!editing; }
+var km = document.getElementById("kindMemberBtn"); if (km){ km.setAttribute("aria-pressed", isPost ? "false" : "true"); km.disabled = !!editing; }
+var ln = document.getElementById("kindLockNote"); if (ln) ln.hidden = !editing;
+if (!editing){
+document.getElementById("formTitle").textContent = isPost ? "募集を出す" : "参加希望を出す";
+submitBtn.textContent = isPost ? "この内容で募集する" : "この内容で登録する";
+}
+updateFormTagVisibility();
+}
+function setKind(k){ if (editing) return; formKind = k; updateKindUI(); }
+document.getElementById("kindPostBtn").addEventListener("click", function(){ setKind("post"); });
+document.getElementById("kindMemberBtn").addEventListener("click", function(){ setKind("member"); });
+document.getElementById("fQueue").addEventListener("change", updateFormTagVisibility);
+
+/* ---------- Edit mode (both kinds, type locked) ---------- */
+function resetFormFields(){
+var f = document.getElementById("postForm"); if (f) f.reset();
+var fbEl = document.getElementById("fBeginner"); if (fbEl) fbEl.checked = false;
+wantedSelected = {}; renderPicker();
+wantedRankSelected = {}; renderWantedRankPicker();
+mRoleSelected = {}; renderMPicker();
+nowOn = false; var nt = document.getElementById("nowToggle"); if (nt) nt.setAttribute("aria-pressed", "false");
+var rEl = document.getElementById("fRank"); if (rEl) rEl.value = "ゴールド";
+var mrEl = document.getElementById("fMainRole"); if (mrEl) mrEl.value = "MID";
+var crEl = document.getElementById("mRank"); if (crEl) crEl.value = "ゴールド";
+var pkEl = document.getElementById("mPeakRank"); if (pkEl) pkEl.value = "ゴールド";
+rebuildCountOptions();
+var curEl = document.getElementById("fCurrent"); if (curEl) curEl.value = "1";
+var remEl = document.getElementById("fRemain"); if (remEl) remEl.value = "4";
+var exEl = document.getElementById("fExpiry"); if (exEl) exEl.value = "24h";
+var pinField = document.getElementById("fieldPin"); if (pinField) pinField.hidden = false;
+var cb = document.getElementById("cancelEditBtn"); if (cb) cb.hidden = true;
+}
+function exitEdit(){
+editing = null;
+resetFormFields();
+formKind = "post";
+updateKindUI();
+}
+function resetFormKeepKind(){
+var k = formKind;
+editing = null;
+resetFormFields();
+formKind = k;
+updateKindUI();
+}
+function enterEditPost(p){
+if (!p) return;
+editing = { kind: "post", id: p.id };
+formKind = "post";
+document.getElementById("fQueue").value = normalizeQueue(p.queue) || "ランク（ソロ/デュオ）";
+rebuildCountOptions();
+document.getElementById("fRiot").value = p.riot_id || "";
+document.getElementById("fBeginner").checked = !!p.beginner;
+if (p.rank_tier) document.getElementById("fRank").value = p.rank_tier;
+if (p.main_role) document.getElementById("fMainRole").value = p.main_role;
+wantedSelected = {};
+String(p.wanted_roles || "誰でも").split(",").forEach(function(s){ var t = s.trim(); if (t) wantedSelected[t] = true; });
+renderPicker();
+wantedRankSelected = {};
+parseWantedRanks(p.wanted_ranks).forEach(function(t){ wantedRankSelected[t] = true; });
+renderWantedRankPicker();
+var cur = p.current_count != null ? Number(p.current_count) : 1;
+var tot = p.wanted_count != null ? Number(p.wanted_count) : cur + 4;
+var rem = Math.max(1, tot - cur);
+var maxH2 = maxHeadcount();
+if (cur < 1) cur = 1; if (cur > maxH2) cur = maxH2;
+if (rem > maxH2 - 1) rem = maxH2 - 1;
+document.getElementById("fCurrent").value = String(cur);
+document.getElementById("fRemain").value = String(rem);
+document.getElementById("fTime").value = cleanPlayTime(p);
+nowOn = isNowPost(p); document.getElementById("nowToggle").setAttribute("aria-pressed", nowOn ? "true" : "false");
+if (p.vc) document.getElementById("fVc").value = p.vc;
+document.getElementById("fX").value = String(p.x_handle || "").replace(/^@+/, "");
+document.getElementById("fComment").value = p.comment || "";
+document.getElementById("fExpiry").value = "24h";
+updateKindUI();
+document.getElementById("fieldPin").hidden = true;
+document.getElementById("formTitle").textContent = "募集を編集する";
+submitBtn.textContent = "変更を保存";
+document.getElementById("cancelEditBtn").hidden = false;
+document.getElementById("formTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+toast("編集モード：内容を変更して「変更を保存」を押してください");
+}
+function enterEditMember(m){
+if (!m) return;
+editing = { kind: "member", id: m.id };
+formKind = "member";
+if (m.queue) document.getElementById("fQueue").value = normalizeQueue(m.queue);
+document.getElementById("fRiot").value = m.riot_id || "";
+document.getElementById("fBeginner").checked = !!m.beginner;
+if (m.rank_tier) document.getElementById("mRank").value = m.rank_tier;
+if (m.peak_rank) document.getElementById("mPeakRank").value = m.peak_rank;
+mRoleSelected = {};
+splitTokens(m.roles).forEach(function(t){ if (t) mRoleSelected[t] = true; });
+if (!splitTokens(m.roles).length) mRoleSelected["どこでも"] = true;
+renderMPicker();
+var vcVal = m.vc || "Discord可";
+if (vcVal === "VCなし") vcVal = "VCなし（聞き専可）";
+var vcEl = document.getElementById("fVc"); vcEl.value = vcVal;
+if (vcEl.value !== vcVal) vcEl.value = "Discord可";
+document.getElementById("fX").value = String(m.x_handle || "").replace(/^@+/, "");
+document.getElementById("fComment").value = m.comment || "";
+updateKindUI();
+if (normalizeQueue(m.queue) === "LoL大会") document.getElementById("mTags").value = m.tournament_tags || "";
+document.getElementById("fieldPin").hidden = true;
+document.getElementById("formTitle").textContent = "参加希望を編集する";
+submitBtn.textContent = "変更を保存";
+document.getElementById("cancelEditBtn").hidden = false;
+document.getElementById("formTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+toast("編集モード：内容を変更して「変更を保存」を押してください");
+}
+var cancelEditBtnEl = document.getElementById("cancelEditBtn");
+if (cancelEditBtnEl) cancelEditBtnEl.addEventListener("click", function(){ exitEdit(); toast("編集をキャンセルしました"); });
+
+/* ---------- Unified submit (writes to posts or members) ---------- */
+var submitting = false;
+form.addEventListener("submit", function(e){
+e.preventDefault();
+if (submitting) return;
+var isEditing = !!editing;
+var kind = isEditing ? editing.kind : formKind;
+var riot = document.getElementById("fRiot").value.trim();
+var handle = document.getElementById("fX").value.trim().replace(/^@+/, "").replace(/\s+/g, "");
+var pin = document.getElementById("fPin").value.trim();
+var ok = true;
+document.getElementById("fieldRiot").classList.toggle("invalid",!riot); if (!riot) ok = false;
+var xValid = /^[A-Za-z0-9_]{1,15}$/.test(handle);
+document.getElementById("fieldX").classList.toggle("invalid",!xValid); if (!xValid) ok = false;
+var pinValid = isEditing ? true : /^[0-9]{4}$/.test(pin);
+if (!isEditing) document.getElementById("fieldPin").classList.toggle("invalid",!pinValid); if (!pinValid) ok = false;
+if (kind === "post"){
+var current = Number(document.getElementById("fCurrent").value);
+var remainN = Number(document.getElementById("fRemain").value);
+var maxH = maxHeadcount();
+var sumOk = (current + remainN) <= maxH;
+document.getElementById("fieldRemain").classList.toggle("invalid",!sumOk); if (!sumOk) ok = false;
+}
+if (!ok){ toast(isEditing ? "入力内容を確認してください" : "入力内容を確認してください（PINは4桁の数字）"); return;}
+if (isBannedInput(riot, handle)){ toast("このXアカウント／Riot IDは利用を停止されています"); return; }
+var queueVal = normalizeQueue(document.getElementById("fQueue").value);
+var payload, base;
+if (kind === "post"){
+var wanted = ROLES.filter(function(r){ return wantedSelected[r];});
+var wantedRanksSel = BOARD_RANK_TIERS.filter(function(r){ return wantedRankSelected[r];});
+var playTime = document.getElementById("fTime").value.trim();
+if (nowOn) playTime = playTime ? NOW_MARK + " " + playTime : NOW_MARK;
+payload = {
+queue: queueVal,
+riot_id: riot,
+beginner: document.getElementById("fBeginner").checked,
+rank_tier: document.getElementById("fRank").value,
+wanted_ranks: wantedRanksSel.length ? wantedRanksSel.join(",") : null,
+main_role: document.getElementById("fMainRole").value,
+wanted_roles: wanted.length? wanted.join(", "): "誰でも",
+current_count: current,
+wanted_count: current + remainN,
+play_time: playTime,
+vc: document.getElementById("fVc").value,
+comment: document.getElementById("fComment").value.trim(),
+x_handle: handle,
+expires_at: computeExpiry(document.getElementById("fExpiry").value)
+};
+base = REST;
+} else {
+var roles = MEMBER_ROLES.filter(function(r){ return mRoleSelected[r]; });
+var vcRaw = document.getElementById("fVc").value;
+payload = {
+riot_id: riot,
+beginner: document.getElementById("fBeginner").checked,
+queue: queueVal,
+vc: vcRaw === "VCなし（聞き専可）" ? "VCなし" : vcRaw,
+rank_tier: document.getElementById("mRank").value,
+peak_rank: document.getElementById("mPeakRank").value,
+roles: roles.length ? roles.join(", ") : "どこでも",
+tournament_tags: queueVal === "LoL大会" ? document.getElementById("mTags").value.trim() : "",
+x_handle: handle,
+comment: document.getElementById("fComment").value.trim()
+};
+base = MREST;
+}
+if (!isEditing){ payload.pin = pin; payload.status = "open"; }
+submitting = true; submitBtn.disabled = true; submitBtn.textContent = isEditing ? "保存しています…" : (kind === "post" ? "投稿しています…" : "登録しています…");
+var saveId = isEditing ? editing.id : null;
+var fetchPromise = isEditing ?
+fetch(base + "?id=eq." + encodeURIComponent(saveId), { method: "PATCH", headers: headers({ "Prefer": "return=representation"}), body: JSON.stringify(payload)}) :
+fetch(base, { method: "POST", headers: headers({ "Prefer": "return=representation"}), body: JSON.stringify(payload)});
+fetchPromise
+.then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json();})
+.then(function(data){
+var created = Array.isArray(data) && data[0]? data[0]: payload;
+if (created && created.pin !== undefined) delete created.pin;
+if (isEditing){
+if (kind === "post"){
+state.posts = state.posts.map(function(p){ if (String(p.id) === String(saveId)){ var mg = {}; for (var k in p) mg[k] = p[k]; for (var k2 in created) mg[k2] = created[k2]; if (!mg.id) mg.id = saveId; if (mg.created_at === undefined) mg.created_at = p.created_at; if (mg.report_count === undefined) mg.report_count = p.report_count; if (!mg.status) mg.status = p.status; return mg; } return p; });
+} else {
+mState.members = mState.members.map(function(mm){ if (String(mm.id) === String(saveId)){ var mg2 = {}; for (var k3 in mm) mg2[k3] = mm[k3]; for (var k4 in created) mg2[k4] = created[k4]; if (!mg2.id) mg2.id = saveId; if (mg2.created_at === undefined) mg2.created_at = mm.created_at; if (mg2.report_count === undefined) mg2.report_count = mm.report_count; if (!mg2.status) mg2.status = mm.status; return mg2; } return mm; });
+}
+exitEdit();
+toast("変更を保存しました");
+renderTabs(); renderList();
+document.getElementById("listTitle").scrollIntoView({ behavior: "smooth", block: "start"});
+return;
+}
+if (created.id) lsAdd(kind === "post" ? "lol_own_posts" : "lol_own_members", created.id);
+if (kind === "post"){ state.posts.unshift(created); state.queue = "すべて"; }
+else mState.members.unshift(created);
+resetFormKeepKind();
+toast(kind === "post" ? "募集を投稿しました！ X の DM で連絡が来るのを待とう" : "参加希望を登録しました！ 声がかかるのを待とう");
+renderTabs(); renderList();
+document.getElementById("listTitle").scrollIntoView({ behavior: "smooth", block: "start"});
+})
+.catch(function(){ toast(isEditing ? "保存に失敗しました。通信状況を確認してもう一度お試しください" : "投稿に失敗しました。通信状況を確認してもう一度お試しください");})
+.finally(function(){ submitting = false; submitBtn.disabled = false; submitBtn.textContent = editing ? "変更を保存" : (formKind === "post" ? "この内容で募集する" : "この内容で登録する");});
+});
+["fRiot", "fX", "fPin"].forEach(function(id){
+document.getElementById(id).addEventListener("input", function(){ this.closest(".field").classList.remove("invalid");});
+});
+document.getElementById("fCurrent").addEventListener("change", function(){ document.getElementById("fieldRemain").classList.remove("invalid");});
+document.getElementById("fRemain").addEventListener("change", function(){ document.getElementById("fieldRemain").classList.remove("invalid");});
+updateKindUI();
+
+  /* ================= Members data ================= */
+  var mState = { members: [], loading: true, error: false };
+  var tagCombos = [];
+  function closeTagMenus(){ tagCombos.forEach(function(c){ c.close(); }); }
+  function renderTagSuggestions(){
+    /* Suggestions are rendered on demand by the tag combobox from
+       distinctTags(); refresh any open menu so fresh data shows up. */
+    tagCombos.forEach(function(c){ c.refresh(); });
+  }
+
+  /* ---------- Tournament tag combobox (form) ----------
+     A native <datalist> filters its suggestions by the input's current
+     value, so once a tag is typed the ▼ no longer offers the other tags
+     and the user cannot switch. This custom dropdown always lists ALL
+     distinct tags when opened via focus or the ▼ button; typing narrows
+     the list, but ▼ reopens the full list. */
+  function distinctTags(){
+    var seen = {}, tags = [];
+    visibleMembers().forEach(function(m){ splitTokens(m.tournament_tags).forEach(function(t){ if (!seen[t]) { seen[t] = 1; tags.push(t); } }); });
+    return tags;
+  }
+  function setupTagCombo(inputId, caretId, menuId, onPick){
+    var input = document.getElementById(inputId);
+    var caret = document.getElementById(caretId);
+    var menu = document.getElementById(menuId);
+    if (!input || !caret || !menu) return;
+    var wrap = input.parentNode;
+    var open = false, showingFull = true;
+    function renderMenu(full){
+      showingFull = full;
+      var tags = distinctTags();
+      var q = input.value.trim().toLowerCase();
+      var list = full ? tags : tags.filter(function(t){ return t.toLowerCase().indexOf(q) !== -1; });
+      if (!tags.length){
+        menu.innerHTML = '<div class="tag-empty">まだ大会タグの候補がありません。自由に入力もできます。</div>';
+        return;
+      }
+      if (!list.length){
+        menu.innerHTML = '<div class="tag-empty">入力に一致する候補はありません（そのまま入力できます）。</div>';
+        return;
+      }
+      menu.innerHTML = list.map(function(t){ return '<button type="button" role="option" data-tag="' + esc(t) + '">' + esc(t) + '</button>'; }).join("");
+      Array.prototype.forEach.call(menu.querySelectorAll("[data-tag]"), function(btn){
+        btn.addEventListener("click", function(){
+          var t = btn.getAttribute("data-tag");
+          closeMenu();
+          onPick(t);
+          input.focus();
+        });
+      });
+    }
+    function openMenu(full){
+      renderMenu(full);
+      open = true;
+      menu.hidden = false;
+      caret.setAttribute("aria-expanded", "true");
+    }
+    function closeMenu(){
+      open = false;
+      menu.hidden = true;
+      caret.setAttribute("aria-expanded", "false");
+    }
+    input.addEventListener("focus", function(){ openMenu(true); });
+    input.addEventListener("input", function(){ openMenu(input.value.trim() === ""); });
+    input.addEventListener("keydown", function(e){ if (e.key === "Escape" || e.keyCode === 27) closeMenu(); });
+    /* mousedown preventDefault keeps the input focused, so the click can
+       toggle / reset to the full list without a blur in between. */
+    caret.addEventListener("mousedown", function(e){ e.preventDefault(); });
+    caret.addEventListener("click", function(){
+      if (open && showingFull) { closeMenu(); return; }
+      openMenu(true);
+      input.focus();
+    });
+    document.addEventListener("pointerdown", function(e){ if (open && !wrap.contains(e.target)) closeMenu(); });
+    tagCombos.push({ close: closeMenu, refresh: function(){ if (open) renderMenu(showingFull); } });
+  }
+  setupTagCombo("mTags", "mTagsCaret", "mTagsMenu", function(t){
+    var inp = document.getElementById("mTags");
+    var tokens = splitTokens(inp.value);
+    if (tokens.indexOf(t) === -1) tokens.push(t);
+    inp.value = tokens.join(", ");
+  });
+
+  function loadMembers(){
+    mState.loading = true; mState.error = false;
+    fetchBans();
+    renderList();
+    fetch(MREST + "?select=id,riot_id,beginner,rank_tier,peak_rank,queue,vc,roles,tournament_tags,x_handle,comment,status,created_at,report_count&order=created_at.desc", { headers: headers() })
+      .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(function(data){ mState.members = Array.isArray(data) ? data : []; mState.members.forEach(function(m){ if (m.queue) m.queue = normalizeQueue(m.queue); }); mState.loading = false; renderTabs(); renderList(); })
+      .catch(function(){ mState.loading = false; mState.error = true; renderList(); });
+  }
+  function closeMember(id){
+    fetch(MREST + "?id=eq." + encodeURIComponent(id), { method: "PATCH", headers: headers({ "Prefer": "return=representation" }), body: JSON.stringify({ status: "closed" }) })
+    .then(function(res){ if (!res.ok) throw new Error(); mState.members = mState.members.map(function(m){ if (String(m.id) === String(id)) m.status = "closed"; return m; }); toast("登録を締め切りました"); renderTabs(); renderList(); })
+    .catch(function(){ toast("締め切りに失敗しました。もう一度お試しください"); });
+  }
+  function deleteMember(id){
+    fetch(MREST + "?id=eq." + encodeURIComponent(id), { method: "DELETE", headers: headers() })
+    .then(function(res){ if (!res.ok) throw new Error(); mState.members = mState.members.filter(function(m){ return String(m.id) !== String(id); }); toast("登録を削除しました"); renderTabs(); renderList(); })
+    .catch(function(){ toast("削除に失敗しました。もう一度お試しください"); });
+  }
+
+  /* ---------- Admin UI wiring ---------- */
+  (function initAdminUI(){
+    updateAdminIndicator();
+    var loginDialog = document.getElementById("adminLoginDialog");
+    var panelDialog = document.getElementById("adminPanelDialog");
+    var pwInput = document.getElementById("adminPwInput");
+    var loginError = document.getElementById("adminLoginError");
+    var loginForm = document.getElementById("adminLoginForm");
+    function openLogin(){
+      if (loginError) loginError.textContent = "";
+      if (pwInput) pwInput.value = "";
+      if (loginDialog && typeof loginDialog.showModal === "function") loginDialog.showModal();
+      setTimeout(function(){ if (pwInput) pwInput.focus(); }, 50);
+    }
+    function openPanel(){
+      renderAdminBanList();
+      fetchBans().then(function(){ renderAdminBanList(); });
+      var err = document.getElementById("adminPanelError"); if (err) err.textContent = "";
+      if (panelDialog && typeof panelDialog.showModal === "function" && !panelDialog.open) panelDialog.showModal();
+    }
+    var entryBtn = document.getElementById("adminEntryBtn");
+    if (entryBtn) entryBtn.addEventListener("click", function(){ if (isAdminMode) openPanel(); else openLogin(); });
+    var openPanelBtn = document.getElementById("adminOpenPanelBtn");
+    if (openPanelBtn) openPanelBtn.addEventListener("click", openPanel);
+    var loginCancel = document.getElementById("adminLoginCancel");
+    if (loginCancel) loginCancel.addEventListener("click", function(){ if (loginDialog) loginDialog.close(); });
+    if (loginForm) loginForm.addEventListener("submit", function(e){
+      e.preventDefault();
+      var pw = pwInput ? pwInput.value : "";
+      if (!pw){ if (loginError) loginError.textContent = "パスワードを入力してください"; return; }
+      var okBtn = document.getElementById("adminLoginOk"); if (okBtn) { okBtn.disabled = true; okBtn.textContent = "確認中…"; }
+      rpcCall("admin_login", { pw: pw }).then(function(res){
+        if (okBtn) { okBtn.disabled = false; okBtn.textContent = "ログイン"; }
+        if (pwInput) pwInput.value = "";
+        // res may be string token, or array/object wrapping
+        var tok = null;
+        if (typeof res === "string" && res) tok = res;
+        else if (Array.isArray(res) && res.length && typeof res[0] === "string") tok = res[0];
+        else if (res && typeof res === "object" && res.admin_login) tok = res.admin_login;
+        else if (res && typeof res === "object" && res.token) tok = res.token;
+        if (!tok){
+          if (loginError) loginError.textContent = "パスワードが違います";
+          return;
+        }
+        enterAdminMode(tok);
+        if (loginDialog) loginDialog.close();
+        toast("管理者モードになりました");
+        try{ renderTabs(); renderList(); }catch(err){}
+        try{ renderMembers(); }catch(err){}
+        openPanel();
+      }).catch(function(){
+        if (okBtn) { okBtn.disabled = false; okBtn.textContent = "ログイン"; }
+        if (loginError) loginError.textContent = "パスワードが違います";
+      });
+    });
+    var panelClose = document.getElementById("adminPanelClose");
+    if (panelClose) panelClose.addEventListener("click", function(){ if (panelDialog) panelDialog.close(); });
+    var logoutBtn = document.getElementById("adminLogoutBtn");
+    if (logoutBtn) logoutBtn.addEventListener("click", function(){
+      exitAdminMode(true);
+      if (panelDialog) panelDialog.close();
+      toast("管理者モードを終了しました");
+    });
+    var banSubmit = document.getElementById("adminBanSubmit");
+    if (banSubmit) banSubmit.addEventListener("click", function(){
+      var kind = document.getElementById("adminBanKind").value;
+      var val = document.getElementById("adminBanValue").value;
+      var errEl = document.getElementById("adminPanelError");
+      if (!val.trim()){ if (errEl) errEl.textContent = "値を入力してください"; return; }
+      if (errEl) errEl.textContent = "";
+      adminBan(kind, val).then(function(ok){
+        if (ok){ document.getElementById("adminBanValue").value = ""; renderAdminBanList(); }
+      });
+    });
+    // expose for footer second script fallback
+    window.__lolOpenAdminPanel = openPanel;
+    window.__lolOpenAdminLogin = openLogin;
+  })();
+
+  renderTabs();
+  fetchBans().then(function(){ renderTabs(); renderList(); });
+  loadPosts();
+  loadMembers();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  function openLegal(id){
+    var d = document.getElementById(id);
+    if (!d) return;
+    var body = d.querySelector(".legal-body");
+    if (body) body.scrollTop = 0;
+    if (typeof d.showModal === "function") { if (!d.open) d.showModal(); }
+    else d.setAttribute("open", "");
+  }
+  function closeLegal(id){
+    var d = document.getElementById(id);
+    if (!d) return;
+    if (typeof d.close === "function") d.close(); else d.removeAttribute("open");
+  }
+  var pb = document.getElementById("openPrivacyBtn");
+  if (pb) pb.addEventListener("click", function(){ openLegal("privacyDialog"); });
+  var tb = document.getElementById("openTermsBtn");
+  if (tb) tb.addEventListener("click", function(){ openLegal("termsDialog"); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-close-legal]"), function(btn){
+    btn.addEventListener("click", function(){ closeLegal(btn.getAttribute("data-close-legal")); });
+  });
+  ["privacyDialog","termsDialog"].forEach(function(id){
+    var d = document.getElementById(id);
+    if (!d) return;
+    d.addEventListener("click", function(e){ if (e.target === d) closeLegal(id); });
+  });
+})();
+</script>
+
+</body>
+</html>
