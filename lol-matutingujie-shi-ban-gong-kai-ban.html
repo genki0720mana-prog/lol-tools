@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>LoL マッチング掲示板 公開版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#edf1f5;
+    --bg-2:#e2e8ef;
+    --surface:#ffffff;
+    --surface-2:#f6f8fa;
+    --ink:#0d1b2e;
+    --ink-2:#42536b;
+    --ink-3:#7a8aa0;
+    --line:#d3dde8;
+    --line-strong:#b9c8d9;
+    --gold:#a9852f;
+    --gold-bright:#c8aa6e;
+    --gold-bg:#fdf6e3;
+    --teal:#0a7d8c;
+    --teal-bg:#e6f6f7;
+    --navy:#0a1a33;
+    --navy-2:#12294d;
+    --danger:#b42318;
+    --danger-bg:#fef2f2;
+    --success:#067647;
+    --success-bg:#ecfdf3;
+    --shadow:0 1px 2px rgba(10,26,51,.06),0 8px 24px rgba(10,26,51,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#070f1d;
+      --bg-2:#0a1628;
+      --surface:#0e1d36;
+      --surface-2:#122540;
+      --ink:#eef3fa;
+      --ink-2:#a9bdd6;
+      --ink-3:#6f87a3;
+      --line:#1e3658;
+      --line-strong:#2c4a73;
+      --gold:#c8aa6e;
+      --gold-bright:#e3c98f;
+      --gold-bg:#2a2210;
+      --teal:#2dd4bf;
+      --teal-bg:#0b2e33;
+      --navy:#050c18;
+      --navy-2:#0a1a33;
+      --danger:#f97066;
+      --danger-bg:#2a1215;
+      --success:#32d583;
+      --success-bg:#0a2a1c;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{font:inherit}
+  button,select,input,textarea{min-height:44px}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    background:var(--navy);
+    color:#eef3fa;
+    border-bottom:3px solid var(--gold-bright);
+  }
+  .hero-inner{padding:28px 0 22px}
+  .hero-top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+  .hero h1{
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    font-weight:900;
+    font-size:clamp(26px,5vw,40px);
+    line-height:1.15;
+    margin:0;
+    letter-spacing:.01em;
+  }
+  .hero h1 .accent{color:var(--gold-bright)}
+  .hero p{margin:10px 0 0;color:#b8c9de;font-size:14.5px;line-height:1.7;max-width:640px}
+  .hero-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{
+    background:var(--navy-2);
+    border:1px solid #24406b;
+    border-radius:12px;
+    padding:10px 16px;
+    min-width:104px;
+  }
+  .stat b{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:22px;line-height:1;color:#fff}
+  .stat span{display:block;margin-top:5px;font-size:11.5px;color:#8fa8c4;letter-spacing:.04em}
+  .stat b em{font-style:normal;color:var(--gold-bright)}
+
+  /* ---------- Queue tabs ---------- */
+  .tabs-bar{
+    position:sticky;top:0;z-index:30;
+    background:var(--bg);
+    border-bottom:1px solid var(--line);
+  }
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0}
+  .tab{
+    flex:0 0 auto;
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line-strong);
+    background:var(--surface);
+    color:var(--ink-2);
+    border-radius:999px;
+    padding:0 16px;
+    min-height:44px;
+    font-weight:700;font-size:14px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .tab .count{
+    font-size:12px;font-weight:700;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--ink-2);
+    border-radius:999px;padding:2px 8px;line-height:1.4;
+  }
+  .tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .tab[aria-selected="true"] .count{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2);color:#fff}
+  @media (prefers-color-scheme: dark){
+    .tab[aria-selected="true"]{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}
+    .tab[aria-selected="true"] .count{background:rgba(0,0,0,.12);border-color:rgba(0,0,0,.15);color:#1a1405}
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:380px 1fr;gap:20px;padding:20px 0 40px;align-items:start}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}}
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .panel-head{padding:16px 18px 0}
+  .panel-head h2{font-family:"Zen Kaku Gothic New",sans-serif;font-size:18px;font-weight:900;margin:0}
+  .panel-head p{margin:6px 0 0;font-size:13px;color:var(--ink-2);line-height:1.6}
+
+  /* ---------- Form ---------- */
+  form{padding:14px 18px 18px;display:grid;gap:14px}
+  .field{display:grid;gap:6px}
+  .field label{font-size:13px;font-weight:700}
+  .field label .req{color:var(--danger);font-size:11px;margin-left:4px}
+  .field label .opt{color:var(--ink-3);font-size:11px;margin-left:4px;font-weight:500}
+  .field input,.field select,.field textarea{
+    width:100%;
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    background:var(--surface);
+    color:var(--ink);
+    padding:10px 12px;
+    font-size:15px;
+  }
+  .field textarea{min-height:84px;resize:vertical;line-height:1.6}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .field .hint{font-size:12px;color:var(--ink-3);line-height:1.5}
+  .field.invalid input,.field.invalid select{border-color:var(--danger);outline-color:var(--danger)}
+  .field .err-msg{display:none;font-size:12px;color:var(--danger)}
+  .field.invalid .err-msg{display:block}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .role-picker{display:flex;flex-wrap:wrap;gap:8px}
+  .role-chip{
+    border:1px solid var(--line-strong);
+    background:var(--surface-2);
+    color:var(--ink-2);
+    border-radius:999px;
+    padding:0 14px;min-height:40px;
+    font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  .role-chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+  .submit-btn{
+    background:var(--navy);color:#fff;
+    border:1px solid var(--navy);
+    border-radius:10px;
+    font-weight:900;font-size:15px;
+    min-height:50px;cursor:pointer;
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    letter-spacing:.03em;
+  }
+  .submit-btn:disabled{opacity:.55;cursor:wait}
+  @media (prefers-color-scheme: dark){.submit-btn{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}}
+  .form-note{font-size:12px;color:var(--ink-3);line-height:1.6;margin:0}
+
+  /* ---------- Filters ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .filters select{
+    border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);
+    padding:0 36px 0 14px;font-size:14px;font-weight:700;min-height:44px;cursor:pointer;
+  }
+  .toggle-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:0 16px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;
+  }
+  .toggle-btn .dot{width:9px;height:9px;border-radius:50%;background:var(--line-strong);flex:0 0 auto}
+  .toggle-btn[aria-pressed="true"]{border-color:var(--success);color:var(--success);background:var(--success-bg)}
+  .toggle-btn[aria-pressed="true"] .dot{background:var(--success)}
+  .refresh-btn{
+    margin-left:auto;
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+    border-radius:999px;padding:0 16px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;
+  }
+  .list-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 12px}
+  .list-head h2{font-family:"Zen Kaku Gothic New",sans-serif;font-size:19px;font-weight:900;margin:0}
+  .list-head span{font-size:13px;color:var(--ink-3)}
+
+  /* ---------- Post cards ---------- */
+  .posts{display:grid;gap:12px}
+  .post{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:16px 18px;
+  }
+  .post.is-closed{opacity:.62}
+  .post-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;line-height:1.5;
+  }
+  .badge-queue{background:var(--navy);color:#fff}
+  @media (prefers-color-scheme: dark){.badge-queue{background:var(--surface-2);color:var(--gold-bright);border:1px solid var(--line-strong)}}
+  .badge-open{background:var(--success-bg);color:var(--success);border:1px solid currentColor}
+  .badge-closed{background:var(--surface-2);color:var(--ink-3);border:1px solid var(--line)}
+  .badge-rank{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-bright)}
+  .post-time{margin-left:auto;font-size:12px;color:var(--ink-3)}
+  .post h3{margin:10px 0 0;font-size:17px;font-weight:900;font-family:"Zen Kaku Gothic New",sans-serif;word-break:break-all}
+  .post h3 .tag{color:var(--ink-3);font-weight:500}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13.5px;color:var(--ink-2)}
+  .meta div{display:flex;gap:6px;align-items:baseline}
+  .meta dt{color:var(--ink-3);font-size:12px;font-weight:700;flex:0 0 auto}
+  .meta dd{margin:0;font-weight:700;color:var(--ink)}
+  .roles-line{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+  .roles-line .lbl{font-size:12px;font-weight:700;color:var(--ink-3);margin-right:2px}
+  .role-tag{font-size:12.5px;font-weight:700;background:var(--teal-bg);color:var(--teal);border-radius:8px;padding:4px 9px}
+  .comment{margin:12px 0 0;font-size:14px;line-height:1.75;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+  .comment:empty{display:none}
+  .post-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .x-btn{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#000;color:#fff;text-decoration:none;
+    border-radius:10px;padding:0 18px;min-height:46px;
+    font-weight:900;font-size:14.5px;
+  }
+  .x-btn svg{width:16px;height:16px;fill:#fff;flex:0 0 auto}
+  .x-handle-label{font-size:13px;color:var(--ink-3);align-self:center}
+  .ghost-btn{
+    margin-left:auto;
+    border:1px solid var(--line-strong);background:transparent;color:var(--ink-2);
+    border-radius:10px;padding:0 14px;min-height:46px;font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  .ghost-btn.danger{color:var(--danger);border-color:var(--danger);margin-left:0}
+  .ghost-btn + .ghost-btn.danger{margin-left:0}
+  .post-actions .spacer{flex:1}
+
+  /* ---------- States ---------- */
+  .state-box{
+    background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--radius);
+    padding:36px 20px;text-align:center;color:var(--ink-2);
+  }
+  .state-box b{display:block;font-size:16px;color:var(--ink);margin-bottom:6px;font-family:"Zen Kaku Gothic New",sans-serif}
+  .state-box p{margin:0;font-size:13.5px;line-height:1.7}
+  .spinner{
+    width:30px;height:30px;margin:0 auto 14px;border-radius:50%;
+    border:3px solid var(--line);border-top-color:var(--teal);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){.spinner{animation:none}html{scroll-behavior:auto}}
+  .error-banner{
+    display:none;
+    background:var(--danger-bg);border:1px solid var(--danger);color:var(--danger);
+    border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:14px;line-height:1.6;
+  }
+  .error-banner.show{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .error-banner button{
+    border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;
+    padding:0 14px;min-height:38px;font-weight:700;cursor:pointer;margin-left:auto;
+  }
+
+  /* ---------- Toast & dialog ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);
+    transform:translate(-50%,16px);
+    background:var(--navy);color:#fff;border:1px solid var(--gold-bright);
+    border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  dialog{
+    border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);color:var(--ink);
+    padding:22px;max-width:min(420px,calc(100vw - 32px));width:100%;
+  }
+  dialog::backdrop{background:rgba(5,12,24,.55)}
+  dialog h3{margin:0 0 8px;font-family:"Zen Kaku Gothic New",sans-serif;font-size:17px}
+  dialog p{margin:0;font-size:14px;line-height:1.7;color:var(--ink-2)}
+  .dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+  .dialog-actions button{border-radius:10px;padding:0 16px;min-height:44px;font-weight:700;cursor:pointer;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
+  .dialog-actions .confirm-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  .dialog-actions .confirm-close{background:var(--navy);border-color:var(--navy);color:#fff}
+  @media (prefers-color-scheme: dark){.dialog-actions .confirm-close{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}}
+
+  footer{border-top:1px solid var(--line);padding:20px 0 28px;color:var(--ink-3);font-size:12.5px;line-height:1.8}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <div class="hero-top">
+      <div>
+        <h1>LoL <span class="accent">マッチング</span>掲示板</h1>
+        <p>ランクマッチ／ドラフトピック／フレックスランク／5v5ランク／LoL大会／メイヘムの募集を、みんなで共有する掲示板です。気になる募集が見つかったら、投稿者の X アカウントからそのまま連絡できます。</p>
+      </div>
+      <div class="hero-stats" aria-label="掲示板の状況">
+        <div class="stat"><b id="statOpen">–</b><span>募集中の投稿</span></div>
+        <div class="stat"><b id="statTotal">–</b><span>全投稿</span></div>
+        <div class="stat"><b><em>X</em></b><span>連絡は X の DM へ</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="tabs-bar">
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="キューの絞り込み" id="queueTabs"></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="layout">
+
+    <!-- Post form -->
+    <section class="panel" aria-labelledby="formTitle">
+      <div class="panel-head">
+        <h2 id="formTitle">募集を出す</h2>
+        <p>投稿すると全員に公開されます。連絡先は X アカウントです。DM を開放しておくとスムーズです。</p>
+      </div>
+      <form id="postForm" novalidate>
+        <div class="field">
+          <label for="fQueue">キュー<span class="req">必須</span></label>
+          <select id="fQueue" required>
+            <option value="ランクマッチ">ランクマッチ（ソロ／デュオ）</option>
+            <option value="ドラフトピック">ドラフトピック</option>
+            <option value="フレックスランク">フレックスランク</option>
+            <option value="5v5ランク">5v5ランク（フルパ）</option>
+            <option value="LoL大会">LoL大会</option>
+            <option value="メイヘム">メイヘム</option>
+          </select>
+        </div>
+
+        <div class="field" id="fieldRiot">
+          <label for="fRiot">Riot ID<span class="req">必須</span></label>
+          <input id="fRiot" type="text" placeholder="例）SummonerName#JP1" autocomplete="off" maxlength="60" />
+          <span class="err-msg">Riot ID を入力してください</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="fRank">自分のランク帯</label>
+            <select id="fRank">
+              <option value="ランクなし">ランクなし</option>
+              <option value="アイアン">アイアン</option>
+              <option value="ブロンズ">ブロンズ</option>
+              <option value="シルバー">シルバー</option>
+              <option value="ゴールド" selected>ゴールド</option>
+              <option value="プラチナ">プラチナ</option>
+              <option value="エメラルド">エメラルド</option>
+              <option value="ダイヤモンド">ダイヤモンド</option>
+              <option value="マスター">マスター</option>
+              <option value="グランドマスター">グランドマスター</option>
+              <option value="チャレンジャー">チャレンジャー</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fMainRole">メインロール</label>
+            <select id="fMainRole">
+              <option value="TOP">TOP</option>
+              <option value="JG">JG</option>
+              <option value="MID" selected>MID</option>
+              <option value="ADC">ADC</option>
+              <option value="SUP">SUP</option>
+              <option value="FILL">FILL（どこでも）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>募集ロール<span class="opt">タップで選択（複数可）</span></label>
+          <div class="role-picker" id="wantedPicker"></div>
+          <span class="hint">未選択の場合は「誰でも」と表示されます。</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="fCurrent">現在の人数</label>
+            <select id="fCurrent">
+              <option value="1" selected>1人</option>
+              <option value="2">2人</option>
+              <option value="3">3人</option>
+              <option value="4">4人</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fWanted">募集人数（合計）</label>
+            <select id="fWanted">
+              <option value="2">2人</option>
+              <option value="3">3人</option>
+              <option value="4">4人</option>
+              <option value="5" selected>5人</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="fTime">プレイ時間帯</label>
+            <input id="fTime" type="text" placeholder="例）今すぐ〜24時ごろ" maxlength="40" />
+          </div>
+          <div class="field">
+            <label for="fVc">ボイスチャット</label>
+            <select id="fVc">
+              <option value="Discord可" selected>Discord可</option>
+              <option value="ゲーム内VCのみ">ゲーム内VCのみ</option>
+              <option value="VCなし（聞き専可）">VCなし（聞き専可）</option>
+              <option value="どちらでも可">どちらでも可</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" id="fieldX">
+          <label for="fX">X アカウント<span class="req">必須</span></label>
+          <input id="fX" type="text" placeholder="例）@your_account" autocomplete="off" maxlength="30" />
+          <span class="hint">応募する人はこのアカウントのプロフィール／DM から連絡します。</span>
+          <span class="err-msg">X アカウント（@ID）を入力してください</span>
+        </div>
+
+        <div class="field">
+          <label for="fComment">コメント<span class="opt">任意</span></label>
+          <textarea id="fComment" placeholder="例）エンジョイ寄りで回したいです。初めましてでも歓迎！" maxlength="300"></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">この内容で募集する</button>
+        <p class="form-note">投稿はこの掲示板を見ている全員に公開されます。個人情報（本名・住所・電話番号など）は書かないでください。</p>
+      </form>
+    </section>
+
+    <!-- List -->
+    <section aria-labelledby="listTitle">
+      <div class="error-banner" id="errorBanner" role="alert">
+        <span id="errorText">データベースに接続できませんでした。時間をおいて再読み込みしてください。</span>
+        <button type="button" id="retryBtn">再読み込み</button>
+      </div>
+
+      <div class="filters">
+        <select id="roleFilter" aria-label="ロールで絞り込み">
+          <option value="">すべてのロール</option>
+          <option value="TOP">TOP を募集</option>
+          <option value="JG">JG を募集</option>
+          <option value="MID">MID を募集</option>
+          <option value="ADC">ADC を募集</option>
+          <option value="SUP">SUP を募集</option>
+          <option value="誰でも">誰でも可</option>
+        </select>
+        <button type="button" class="toggle-btn" id="openOnlyBtn" aria-pressed="true"><span class="dot"></span>募集中のみ</button>
+        <button type="button" class="refresh-btn" id="refreshBtn">↻ 更新</button>
+      </div>
+
+      <div class="list-head">
+        <h2 id="listTitle">募集一覧</h2>
+        <span id="listCount"></span>
+      </div>
+
+      <div id="listArea">
+        <div class="state-box" id="loadingBox">
+          <div class="spinner" aria-hidden="true"></div>
+          <b>募集を読み込んでいます…</b>
+          <p>みんなの投稿を取得中です。</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>LoL マッチング掲示板 — 募集は全員で共有されます</span>
+    <span>このサイトは Riot Games 公式ではありません。League of Legends は Riot Games, Inc. の商標です。</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <h3 id="confirmTitle">確認</h3>
+  <p id="confirmText"></p>
+  <div class="dialog-actions">
+    <button type="button" id="confirmCancel">キャンセル</button>
+    <button type="button" id="confirmOk">実行する</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+
+  var SUPABASE_URL = "https://dhecwovnqrggejzdvmzc.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRoZWN3b3ZucXJnZ2VqemR2bXpjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTAxODUsImV4cCI6MjExMjM4NjE4NX0.u2iAO9h6Nq9V7YIjn7zALpCggFFyRVS_dRrZj312tb4";
+  var REST = SUPABASE_URL + "/rest/v1/posts";
+
+  var QUEUES = ["すべて", "ランクマッチ", "ドラフトピック", "フレックスランク", "5v5ランク", "LoL大会", "メイヘム"];
+  var ROLES = ["TOP", "JG", "MID", "ADC", "SUP", "誰でも"];
+
+  var state = {
+    posts: [],
+    queue: "すべて",
+    role: "",
+    openOnly: true,
+    loading: true,
+    error: false
+  };
+  var wantedSelected = {};
+
+  function headers(extra){
+    var h = {
+      "apikey": SUPABASE_ANON_KEY,
+      "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+      "Content-Type": "application/json"
+    };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function timeAgo(iso){
+    var t = new Date(iso).getTime();
+    if (isNaN(t)) return "";
+    var diff = Date.now() - t;
+    var min = Math.floor(diff / 60000);
+    if (min < 1) return "たった今";
+    if (min < 60) return min + "分前";
+    var h = Math.floor(min / 60);
+    if (h < 24) return h + "時間前";
+    var d = Math.floor(h / 24);
+    if (d < 7) return d + "日前";
+    var dt = new Date(iso);
+    return (dt.getMonth() + 1) + "/" + dt.getDate();
+  }
+
+  /* ---------- Tabs ---------- */
+  var tabsEl = document.getElementById("queueTabs");
+  function renderTabs(){
+    tabsEl.innerHTML = QUEUES.map(function(q){
+      var count = q === "すべて"
+        ? state.posts.length
+        : state.posts.filter(function(p){ return p.queue === q; }).length;
+      return '<button type="button" role="tab" class="tab" data-queue="' + esc(q) + '" aria-selected="' + (state.queue === q) + '">' +
+        esc(q) + '<span class="count">' + count + '</span></button>';
+    }).join("");
+    Array.prototype.forEach.call(tabsEl.querySelectorAll(".tab"), function(btn){
+      btn.addEventListener("click", function(){
+        state.queue = btn.getAttribute("data-queue");
+        renderTabs(); renderList();
+      });
+    });
+  }
+
+  /* ---------- Wanted roles picker ---------- */
+  var pickerEl = document.getElementById("wantedPicker");
+  pickerEl.innerHTML = ROLES.map(function(r){
+    return '<button type="button" class="role-chip" data-role="' + esc(r) + '" aria-pressed="false">' + esc(r) + '</button>';
+  }).join("");
+  Array.prototype.forEach.call(pickerEl.querySelectorAll(".role-chip"), function(chip){
+    chip.addEventListener("click", function(){
+      var r = chip.getAttribute("data-role");
+      wantedSelected[r] = !wantedSelected[r];
+      chip.setAttribute("aria-pressed", wantedSelected[r] ? "true" : "false");
+    });
+  });
+
+  /* ---------- Filters ---------- */
+  document.getElementById("roleFilter").addEventListener("change", function(e){
+    state.role = e.target.value;
+    renderList();
+  });
+  var openOnlyBtn = document.getElementById("openOnlyBtn");
+  openOnlyBtn.addEventListener("click", function(){
+    state.openOnly = !state.openOnly;
+    openOnlyBtn.setAttribute("aria-pressed", state.openOnly ? "true" : "false");
+    renderList();
+  });
+  document.getElementById("refreshBtn").addEventListener("click", function(){ loadPosts(); });
+  document.getElementById("retryBtn").addEventListener("click", function(){ loadPosts(); });
+
+  /* ---------- Rendering ---------- */
+  var listArea = document.getElementById("listArea");
+  var listCount = document.getElementById("listCount");
+  var errorBanner = document.getElementById("errorBanner");
+
+  function filteredPosts(){
+    return state.posts.filter(function(p){
+      if (state.queue !== "すべて" && p.queue !== state.queue) return false;
+      if (state.openOnly && p.status !== "open") return false;
+      if (state.role){
+        var wanted = String(p.wanted_roles || "");
+        if (wanted.indexOf(state.role) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function xSvg(){
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.5h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4zm-1.2 18h1.9L7.4 4H5.4l12.3 16.1z"/></svg>';
+  }
+
+  function renderList(){
+    document.getElementById("statOpen").textContent = state.posts.filter(function(p){ return p.status === "open"; }).length;
+    document.getElementById("statTotal").textContent = state.posts.length;
+
+    if (state.loading){
+      listArea.innerHTML = '<div class="state-box"><div class="spinner" aria-hidden="true"></div><b>募集を読み込んでいます…</b><p>みんなの投稿を取得中です。</p></div>';
+      listCount.textContent = "";
+      return;
+    }
+    if (state.error){
+      listArea.innerHTML = '<div class="state-box"><b>募集を表示できませんでした</b><p>通信状況を確認して、「再読み込み」ボタンからもう一度お試しください。</p></div>';
+      listCount.textContent = "";
+      return;
+    }
+    var list = filteredPosts();
+    listCount.textContent = list.length + "件";
+    if (!list.length){
+      listArea.innerHTML = '<div class="state-box"><b>条件に合う募集がありません</b><p>キューやロールの絞り込みを変えるか、左のフォームから最初の募集を出してみてください。</p></div>';
+      return;
+    }
+    listArea.innerHTML = '<div class="posts">' + list.map(function(p){
+      var closed = p.status !== "open";
+      var handle = String(p.x_handle || "").replace(/^@+/, "").trim();
+      var wantedArr = String(p.wanted_roles || "誰でも").split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+      var riot = String(p.riot_id || "");
+      var hashIdx = riot.indexOf("#");
+      var riotName = hashIdx >= 0 ? riot.slice(0, hashIdx) : riot;
+      var riotTag = hashIdx >= 0 ? riot.slice(hashIdx) : "";
+      var slots = "";
+      if (p.current_count != null && p.wanted_count != null){
+        var remain = Math.max(0, Number(p.wanted_count) - Number(p.current_count));
+        slots = Number(p.current_count) + " / " + Number(p.wanted_count) + "人" + (remain > 0 && !closed ? "（あと" + remain + "人）" : "");
+      }
+      return '<article class="post' + (closed ? " is-closed" : "") + '">' +
+        '<div class="post-top">' +
+          '<span class="badge badge-queue">' + esc(p.queue) + '</span>' +
+          (closed
+            ? '<span class="badge badge-closed">締切済み</span>'
+            : '<span class="badge badge-open">● 募集中</span>') +
+          (p.rank_tier ? '<span class="badge badge-rank">' + esc(p.rank_tier) + '</span>' : "") +
+          '<span class="post-time">' + esc(timeAgo(p.created_at)) + '</span>' +
+        '</div>' +
+        '<h3>' + esc(riotName) + (riotTag ? '<span class="tag">' + esc(riotTag) + '</span>' : "") + '</h3>' +
+        '<dl class="meta">' +
+          (p.main_role ? '<div><dt>メイン</dt><dd>' + esc(p.main_role) + '</dd></div>' : "") +
+          (slots ? '<div><dt>人数</dt><dd>' + esc(slots) + '</dd></div>' : "") +
+          (p.play_time ? '<div><dt>時間帯</dt><dd>' + esc(p.play_time) + '</dd></div>' : "") +
+          (p.vc ? '<div><dt>VC</dt><dd>' + esc(p.vc) + '</dd></div>' : "") +
+        '</dl>' +
+        '<div class="roles-line"><span class="lbl">募集ロール</span>' +
+          wantedArr.map(function(r){ return '<span class="role-tag">' + esc(r) + '</span>'; }).join("") +
+        '</div>' +
+        '<p class="comment">' + esc(p.comment) + '</p>' +
+        '<div class="post-actions">' +
+          (handle
+            ? '<a class="x-btn" href="https://x.com/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer">' + xSvg() + 'Xで連絡する</a>' +
+              '<span class="x-handle-label">@' + esc(handle) + '</span>'
+            : "") +
+          '<span class="spacer"></span>' +
+          (!closed ? '<button type="button" class="ghost-btn" data-action="close" data-id="' + esc(p.id) + '">締め切る</button>' : "") +
+          '<button type="button" class="ghost-btn danger" data-action="delete" data-id="' + esc(p.id) + '">削除</button>' +
+        '</div>' +
+      '</article>';
+    }).join("") + '</div>';
+
+    Array.prototype.forEach.call(listArea.querySelectorAll("[data-action]"), function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-id");
+        var action = btn.getAttribute("data-action");
+        if (action === "close") confirmAction("募集を締め切りますか？", "締め切ると「締切済み」と表示され、募集中の絞り込みでは表示されなくなります。", "締め切る", "confirm-close", function(){ closePost(id); });
+        if (action === "delete") confirmAction("この募集を削除しますか？", "削除すると元に戻せません。自分の募集でない場合は削除しないでください。", "削除する", "confirm-danger", function(){ deletePost(id); });
+      });
+    });
+  }
+
+  /* ---------- Confirm dialog ---------- */
+  var dialog = document.getElementById("confirmDialog");
+  var confirmOk = document.getElementById("confirmOk");
+  var pendingAction = null;
+  function confirmAction(title, text, okLabel, okClass, fn){
+    document.getElementById("confirmTitle").textContent = title;
+    document.getElementById("confirmText").textContent = text;
+    confirmOk.textContent = okLabel;
+    confirmOk.className = okClass;
+    pendingAction = fn;
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else { fn(); }
+  }
+  document.getElementById("confirmCancel").addEventListener("click", function(){ dialog.close(); });
+  confirmOk.addEventListener("click", function(){ dialog.close(); if (pendingAction) pendingAction(); pendingAction = null; });
+
+  /* ---------- Toast ---------- */
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 3200);
+  }
+
+  /* ---------- Supabase REST ---------- */
+  function loadPosts(){
+    state.loading = true;
+    state.error = false;
+    errorBanner.classList.remove("show");
+    renderList();
+    fetch(REST + "?select=*&order=created_at.desc", { headers: headers() })
+      .then(function(res){
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function(data){
+        state.posts = Array.isArray(data) ? data : [];
+        state.loading = false;
+        renderTabs(); renderList();
+      })
+      .catch(function(){
+        state.loading = false;
+        state.error = true;
+        errorBanner.classList.add("show");
+        renderTabs(); renderList();
+      });
+  }
+
+  function closePost(id){
+    fetch(REST + "?id=eq." + encodeURIComponent(id), {
+      method: "PATCH",
+      headers: headers({ "Prefer": "return=representation" }),
+      body: JSON.stringify({ status: "closed" })
+    }).then(function(res){
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      state.posts = state.posts.map(function(p){
+        if (p.id === id) { var c = {}; for (var k in p) c[k] = p[k]; c.status = "closed"; return c; }
+        return p;
+      });
+      toast("募集を締め切りました");
+      renderTabs(); renderList();
+    }).catch(function(){ toast("締め切りに失敗しました。もう一度お試しください"); });
+  }
+
+  function deletePost(id){
+    fetch(REST + "?id=eq." + encodeURIComponent(id), {
+      method: "DELETE",
+      headers: headers()
+    }).then(function(res){
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      state.posts = state.posts.filter(function(p){ return p.id !== id; });
+      toast("募集を削除しました");
+      renderTabs(); renderList();
+    }).catch(function(){ toast("削除に失敗しました。もう一度お試しください"); });
+  }
+
+  /* ---------- Submit ---------- */
+  var form = document.getElementById("postForm");
+  var submitBtn = document.getElementById("submitBtn");
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    var riot = document.getElementById("fRiot").value.trim();
+    var xRaw = document.getElementById("fX").value.trim();
+    var handle = xRaw.replace(/^@+/, "").replace(/\s+/g, "");
+    var ok = true;
+    var fRiot = document.getElementById("fieldRiot");
+    var fX = document.getElementById("fieldX");
+    fRiot.classList.toggle("invalid", !riot); if (!riot) ok = false;
+    var xValid = /^[A-Za-z0-9_]{1,15}$/.test(handle);
+    fX.classList.toggle("invalid", !xValid); if (!xValid) ok = false;
+    if (!ok){
+      toast("必須項目を確認してください");
+      (riot ? document.getElementById("fX") : document.getElementById("fRiot")).focus();
+      return;
+    }
+    var wanted = ROLES.filter(function(r){ return wantedSelected[r]; });
+    var current = Number(document.getElementById("fCurrent").value);
+    var total = Number(document.getElementById("fWanted").value);
+    if (total < current) total = current;
+    var payload = {
+      queue: document.getElementById("fQueue").value,
+      riot_id: riot,
+      rank_tier: document.getElementById("fRank").value,
+      main_role: document.getElementById("fMainRole").value,
+      wanted_roles: wanted.length ? wanted.join(", ") : "誰でも",
+      current_count: current,
+      wanted_count: total,
+      play_time: document.getElementById("fTime").value.trim(),
+      vc: document.getElementById("fVc").value,
+      comment: document.getElementById("fComment").value.trim(),
+      x_handle: handle,
+      status: "open"
+    };
+    submitBtn.disabled = true;
+    submitBtn.textContent = "投稿しています…";
+    fetch(REST, {
+      method: "POST",
+      headers: headers({ "Prefer": "return=representation" }),
+      body: JSON.stringify(payload)
+    }).then(function(res){
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }).then(function(data){
+      var created = Array.isArray(data) && data[0] ? data[0] : payload;
+      state.posts.unshift(created);
+      state.queue = "すべて";
+      document.getElementById("fComment").value = "";
+      document.getElementById("fTime").value = "";
+      toast("募集を投稿しました！ X の DM で連絡が来るのを待とう");
+      renderTabs(); renderList();
+      document.getElementById("listTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function(){
+      toast("投稿に失敗しました。通信状況を確認してもう一度お試しください");
+    }).finally(function(){
+      submitBtn.disabled = false;
+      submitBtn.textContent = "この内容で募集する";
+    });
+  });
+  ["fRiot", "fX"].forEach(function(id){
+    document.getElementById(id).addEventListener("input", function(){
+      this.closest(".field").classList.remove("invalid");
+    });
+  });
+
+  renderTabs();
+  loadPosts();
+})();
+</script>
+</body>
+</html>
