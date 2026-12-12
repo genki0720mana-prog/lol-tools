@@ -249,6 +249,13 @@
   .submit-btn:disabled{opacity:.55;cursor:wait}
   @media (prefers-color-scheme: dark){.submit-btn{background:var(--gold-bright);border-color:var(--gold-bright);color:#1a1405}}
   .form-note{font-size:12px;color:var(--ink-3);line-height:1.6;margin:0}
+  .clear-saved-btn{
+    justify-self:center;background:none;border:none;color:var(--ink-3);
+    font-size:12.5px;font-weight:700;cursor:pointer;padding:6px 10px;min-height:36px;
+    text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-strong);
+    font-family:"Zen Kaku Gothic New",sans-serif;
+  }
+  .clear-saved-btn:hover,.clear-saved-btn:focus-visible{color:var(--danger)}
 
   /* ---------- Tournament queue guidance (form only) ---------- */
   .tourney-guide{
@@ -613,7 +620,6 @@
   }
 
   /* ---------- Form auth gate ---------- */
-  #postForm.auth-locked > *:not(#authGate){display:none!important}
   .auth-gate{
     border:1px solid var(--gold-bright);background:var(--gold-bg);border-radius:12px;
     padding:16px;display:grid;gap:10px;
@@ -753,11 +759,6 @@
         <div class="stat"><b id="statMembers">–</b><span>参加希望</span></div>
       </div>
     </div>
-    <div class="auth-bar" id="authBar" aria-label="ログイン状態">
-      <span class="auth-status" id="authStatus">ログイン状態を確認中…</span>
-      <span class="auth-spacer" aria-hidden="true"></span>
-      <span id="authActions"></span>
-    </div>
   </div>
 </header>
 
@@ -774,14 +775,9 @@
           <h2 id="formTitle">募集を出す</h2>
           <button type="button" class="form-toggle" id="formToggle" aria-expanded="true" aria-controls="postForm"><span class="ft-label">＋ 投稿する</span></button>
         </div>
-        <p>投稿は全員に公開されます。連絡はXから届くので、DMを開放しておくとスムーズです。</p>
+        <p>投稿・登録は全員に公開されます。連絡はXのDMから届きます。投稿・登録にログインは不要で、編集・削除には投稿時に設定する削除用パスワードを使います。</p>
       </div>
       <form id="postForm" class="form-panel" novalidate>
-        <div class="auth-gate" id="authGate" hidden>
-          <b>投稿するにはXログインが必要です</b>
-          <p>ログインすると投稿できるようになり、自分の投稿は削除用パスワードなしで管理できます。次回からはXアカウントとRiot IDが自動入力されます。</p>
-          <button type="button" class="auth-login-btn" id="authGateLoginBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.5h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4zm-1.2 18h1.9L7.4 4H5.4l12.3 16.1z"/></svg>Xでログイン</button>
-        </div>
         <div class="field">
           <label>投稿の種類</label>
           <div class="kind-toggle" role="group" aria-label="投稿の種類">
@@ -987,6 +983,7 @@
         </div>
 
         <button type="submit" class="submit-btn" id="submitBtn">この内容で募集する</button>
+        <button type="button" class="clear-saved-btn" id="clearSavedInfo" hidden>保存した入力情報（Riot ID・X ID）を消去</button>
         <button type="button" class="ghost-btn" id="cancelEditBtn" hidden style="width:100%;justify-content:center;display:inline-flex;align-items:center">編集をキャンセル</button>
         <p class="form-note">個人情報（本名・住所・電話番号など）は書かないでください。</p>
       </form>
@@ -1037,8 +1034,6 @@
       </div>
       </div>
 
-      <div id="recoArea"></div>
-
       <div class="list-head">
         <h2 id="listTitle">投稿一覧</h2>
         <span id="listCount"></span>
@@ -1082,31 +1077,6 @@
     <p class="footer-meta">League of Legends および関連する名称・商標は Riot Games, Inc. の商標または登録商標です。本サービスは Riot Games, Inc. とは関係ありません。</p>
   </div>
 </footer>
-
-<div class="chat-overlay" id="chatOverlay" hidden>
-  <div class="chat-sheet" role="dialog" aria-modal="true" aria-label="チャット">
-    <div class="chat-head">
-      <h2>チャット</h2>
-      <button type="button" class="chat-close-x" id="chatCloseBtn" aria-label="チャットを閉じる">×</button>
-    </div>
-    <div class="chat-body" id="chatBody"></div>
-  </div>
-</div>
-
-<dialog id="applyDialog" aria-labelledby="applyTitle">
-  <h3 id="applyTitle">チャットで応募</h3>
-  <p id="applyTargetInfo"></p>
-  <p>ひと言メッセージを送って応募します。投稿者が承認すると、このままチャットでやり取りできます。</p>
-  <div class="field" style="margin-top:12px">
-    <label for="applyMessage">ひと言メッセージ</label>
-    <textarea class="apply-textarea" id="applyMessage" maxlength="500" placeholder="例）はじめまして！一緒に回しませんか？"></textarea>
-  </div>
-  <p class="apply-error" id="applyError" role="alert"></p>
-  <div class="dialog-actions">
-    <button type="button" id="applyCancel">キャンセル</button>
-    <button type="button" id="applySubmit" class="confirm-close">この内容で応募する</button>
-  </div>
-</dialog>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -1195,7 +1165,7 @@
       <li>投稿日時、掲載期限、通報件数など、投稿に付随して自動的に記録される情報</li>
     </ul>
     <p>削除用パスワード（4桁の数字）は、投稿者本人による編集・締め切り・削除の際の照合のためにのみ保存します。削除用パスワードは募集一覧やメンバー一覧には表示せず、他の利用者が閲覧できる形では公開しません。</p>
-    <p>投稿にはX（旧 Twitter）アカウントによるログインが必要です。ログインを利用する場合は、連携により取得したXのユーザー名とアカウント識別子がアカウント情報として保存され、投稿したRiot IDが次回入力時の自動入力のために保存されます。アプリ内チャットを利用する場合は、送信したメッセージが保存されます。</p>
+    <p>投稿・登録にアカウント登録やログインは不要です。投稿の編集・締め切り・削除は、投稿時に設定した削除用パスワードで管理します。</p>
     <p>氏名、住所、電話番号、メールアドレスといった情報の入力は求めていません。</p>
 
     <h4>2. 公開について</h4>
@@ -1220,7 +1190,7 @@
     <h4>5. ローカルストレージの利用について</h4>
     <p>本サービスでは、利用者ご自身が投稿した募集・登録を判別し、編集や削除をスムーズに行えるようにするため、ブラウザの localStorage を使用して、ご自身の投稿 ID などを端末内に保存します。また、通報済みの投稿を記録するためにも localStorage を使用します。</p>
     <p>これらの情報は利用者の端末内にのみ保存され、運営のサーバーへ送信されることはありません。ブラウザの設定から localStorage を削除すると、ご自身の投稿としての判別ができなくなり、編集・削除の際に削除用パスワードの入力が必要になります。</p>
-    <p>また、Xログインのセッション情報は、ログイン状態を保持するために Supabase Auth によりブラウザの localStorage に保存されます。ログアウトするとセッション情報は削除されます。チャットの既読状態も localStorage に保存されます。</p>
+    <p>また、次回の入力を助けるため、投稿フォームに入力した Riot ID・X アカウントなども端末内に保存されます。この保存情報は、投稿フォームの送信ボタンの下にある「保存した入力情報（Riot ID・X ID）を消去」からいつでも消去できます。</p>
     <p>本サービスでは、アクセス解析や広告配信を目的とした Cookie は使用していません。</p>
 
     <h4>6. 情報の削除について</h4>
@@ -1256,7 +1226,7 @@
 
     <h4>第1条（サービス内容）</h4>
     <p>本サービスは、オンラインゲーム「League of Legends」のプレイヤーが、一緒にプレイするメンバーを募集したり、参加できるチームを探したりするための掲示板サービスです。募集投稿の掲載、メンバーとしての登録、条件による絞り込み検索、投稿者への連絡補助などの機能を提供します。</p>
-    <p>本サービスの利用は無料です。閲覧はどなたでもできますが、投稿にはX（旧 Twitter）アカウントによるログインが必要です。</p>
+    <p>本サービスの利用は無料です。閲覧・投稿・登録はどなたでもログイン不要で利用できます。投稿の編集・締め切り・削除は、投稿時に設定する削除用パスワードで行います。</p>
 
     <h4>第2条（投稿について）</h4>
     <p>ユーザーは、ご自身の責任において情報を投稿するものとします。投稿した情報（Riot ID、X アカウント、コメントなど）は、本サービス上で誰でも閲覧できる状態で公開されます。</p>
@@ -1288,7 +1258,7 @@
     <p>削除・非表示の判断について、運営はその理由を開示する義務を負わないものとします。</p>
 
     <h4>第5条（ユーザー間の連絡・トラブル）</h4>
-    <p>ユーザー同士の連絡は、本サービス内のチャット、またはX（旧 Twitter）のダイレクトメッセージなどを通じて、ユーザー同士の責任において行われるものとします。</p>
+    <p>ユーザー同士の連絡は、X（旧 Twitter）のダイレクトメッセージなどを通じて、ユーザー同士の責任において行われるものとします。</p>
     <p>ユーザー間で生じたトラブル（約束の不履行、言動をめぐる争い、金銭のやり取りに関する問題など）について、運営は一切関与せず、責任を負いません。当事者同士で誠意をもって解決してください。</p>
 
     <h4>第6条（免責事項）</h4>
@@ -1312,7 +1282,6 @@
   </div>
 </dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
 "use strict";
@@ -1697,7 +1666,6 @@ document.getElementById("pinOk").addEventListener("click", function(){ var v = p
    correct PIN -> "pin"; anything else -> false. */
 function authorize(entry, ownKey, base){
 if (!entry || !entry.id) return Promise.resolve("legacy");
-if (authUser && entry.user_id && entry.user_id === authUser.id) return Promise.resolve("own");
 if (lsHas(ownKey, entry.id)) return Promise.resolve("own");
 var table = (base === MREST) ? "members" : "posts";
 var idq = base + "?id=eq." + encodeURIComponent(entry.id);
@@ -1718,17 +1686,6 @@ return directPinCheck(v);
 });
 })
 .catch(function(){ toast("確認に失敗しました。通信状況を確認してください"); return false; });
-}
-if (entry.user_id){
-/* Owned by another account: the PIN-less legacy shortcut must not apply. */
-return askPin().then(function(v){
-if (v === null) return false;
-return rpcCall("check_pin", { p_table: table, p_id: entry.id, p_pin: v }).then(function(res){
-if (res === null || res === undefined) return directPinCheck(v);
-if (res === "ok") return "pin";
-toast("パスワードが違います"); return false;
-});
-});
 }
 return rpcCall("check_pin", { p_table: table, p_id: entry.id, p_pin: null }).then(function(res){
 if (res === null || res === undefined) return directLegacyCheck();
@@ -2033,7 +1990,7 @@ return '<article class="post' + (closed? " is-closed": "") + (isNewPost(p.id)? "
 '<div class="roles-line"><span class="lbl">募集ロール</span>' + wantedArr.map(function(r){ return '<span class="role-tag">' + roleIconHtml(r) + '</span>';}).join("") + '</div>' +
 '<p class="comment">' + esc(p.comment) + '</p>' +
 '<div class="post-actions">' +
-(function(){ var ch = chatBtnHtml("post", p, closed); var xb = handle ? '<a class="x-btn" href="https://x.com/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer">' + xSvg() + 'Xで連絡する</a>' : ""; if (!xb && !ch) return '<div class="post-actions-row post-actions-row--contact"><div class="contact-meta"><button type="button" class="share-btn" data-share="' + esc(shareText) + '">Xでシェア</button></div></div>'; return '<div class="post-actions-row post-actions-row--contact"><div class="contact-btns' + (ch && xb ? " has-chat" : "") + '">' + xb + ch + '</div><div class="contact-meta">' + (handle ? '<span class="x-handle-label" data-copy="@' + esc(handle) + '" title="タップでコピー">@' + esc(handle) + '</span>' : "") + '<button type="button" class="share-btn" data-share="' + esc(shareText) + '">Xでシェア</button></div></div>'; })() +
+(function(){ var xb = handle ? '<a class="x-btn" href="https://x.com/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer">' + xSvg() + 'Xで連絡する</a>' : ""; if (!xb) return '<div class="post-actions-row post-actions-row--contact"><div class="contact-meta"><button type="button" class="share-btn" data-share="' + esc(shareText) + '">Xでシェア</button></div></div>'; return '<div class="post-actions-row post-actions-row--contact"><div class="contact-btns">' + xb + '</div><div class="contact-meta">' + (handle ? '<span class="x-handle-label" data-copy="@' + esc(handle) + '" title="タップでコピー">@' + esc(handle) + '</span>' : "") + '<button type="button" class="share-btn" data-share="' + esc(shareText) + '">Xでシェア</button></div></div>'; })() +
 '<div class="post-actions-row post-actions-row--manage">' +
 '<button type="button" class="ghost-btn" data-action="edit" data-id="' + esc(p.id) + '">編集</button>' +
 (!closed? '<button type="button" class="ghost-btn" data-action="close" data-id="' + esc(p.id) + '">締め切る</button>': "") +
@@ -2069,7 +2026,7 @@ return '<article class="post' + (closed ? " is-closed" : "") + (isNewMember(m.id
 '<div class="roles-line"><span class="lbl">ロール</span>' + rolesArr.map(function(r){ return '<span class="role-tag">' + roleIconHtml(r) + '</span>'; }).join("") + '</div>' +
 '<p class="comment">' + esc(m.comment) + '</p>' +
 '<div class="post-actions">' +
-(function(){ var ch = chatBtnHtml("member", m, closed); var xb = handle ? '<a class="x-btn" href="https://x.com/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer">' + xSvg() + 'Xで連絡する</a>' : ""; if (!xb && !ch) return ""; return '<div class="post-actions-row post-actions-row--contact"><div class="contact-btns' + (ch && xb ? " has-chat" : "") + '">' + xb + ch + '</div>' + (handle ? '<div class="contact-meta"><span class="x-handle-label" data-mcopy="@' + esc(handle) + '" title="タップでコピー">@' + esc(handle) + '</span></div>' : "") + '</div>'; })() +
+(function(){ var xb = handle ? '<a class="x-btn" href="https://x.com/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer">' + xSvg() + 'Xで連絡する</a>' : ""; if (!xb) return ""; return '<div class="post-actions-row post-actions-row--contact"><div class="contact-btns">' + xb + '</div>' + (handle ? '<div class="contact-meta"><span class="x-handle-label" data-mcopy="@' + esc(handle) + '" title="タップでコピー">@' + esc(handle) + '</span></div>' : "") + '</div>'; })() +
 '<div class="post-actions-row post-actions-row--manage">' +
 '<button type="button" class="ghost-btn" data-maction="edit" data-mid="' + esc(m.id) + '">編集</button>' +
 (!closed ? '<button type="button" class="ghost-btn" data-maction="close" data-mid="' + esc(m.id) + '">締め切る</button>' : "") +
@@ -2081,7 +2038,6 @@ return '<article class="post' + (closed ? " is-closed" : "") + (isNewMember(m.id
 }
 
 function renderList(){
-try{ renderReco(); }catch(e){}
 document.getElementById("statPosts").textContent = visiblePosts().length;
 document.getElementById("statMembers").textContent = visibleMembers().length;
 if (state.loading || mState.loading){
@@ -2109,21 +2065,6 @@ el.addEventListener("click", function(){ copyText(el.getAttribute("data-mcopy"))
 });
 Array.prototype.forEach.call(listArea.querySelectorAll("[data-share]"), function(el){
 el.addEventListener("click", function(){ window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(el.getAttribute("data-share")), "_blank", "noopener");});
-});
-Array.prototype.forEach.call(listArea.querySelectorAll("[data-chat-apply]"), function(btn){
-btn.addEventListener("click", function(){ openApply(btn.getAttribute("data-chat-apply"), btn.getAttribute("data-chat-id")); });
-});
-Array.prototype.forEach.call(listArea.querySelectorAll("[data-chat-open]"), function(btn){
-btn.addEventListener("click", function(){ openChat(null); });
-});
-Array.prototype.forEach.call(listArea.querySelectorAll("[data-chat-login]"), function(btn){
-btn.addEventListener("click", function(){ signInWithX(); });
-});
-Array.prototype.forEach.call(listArea.querySelectorAll("[data-chat-unlinked]"), function(btn){
-btn.addEventListener("click", function(){ chatUnlinkedNotice(); });
-});
-Array.prototype.forEach.call(listArea.querySelectorAll("[data-chat-closed]"), function(btn){
-btn.addEventListener("click", function(){ chatClosedNotice(); });
 });
 Array.prototype.forEach.call(listArea.querySelectorAll("[data-action]"), function(btn){
 btn.addEventListener("click", function(){
@@ -2240,7 +2181,6 @@ document.getElementById("formTitle").textContent = isPost ? "募集を出す" : 
 submitBtn.textContent = isPost ? "この内容で募集する" : "この内容で登録する";
 }
 updateQueueUI();
-updateFormGate();
 }
 /* ---------- Tournament queue: guidance mode (form only) ----------
    Selecting 「LoL大会」 in the form's queue picker hides every other
@@ -2283,6 +2223,7 @@ var pinField = document.getElementById("fieldPin"); if (pinField) pinField.hidde
 submitBtn.hidden = false;
 var cb2 = document.getElementById("cancelEditBtn"); if (cb2) cb2.hidden = !editing;
 }
+refreshClearSavedBtn();
 }
 document.getElementById("fQueue").addEventListener("change", updateQueueUI);
 function setKind(k){ if (editing) return; formKind = k; updateKindUI(); }
@@ -2313,6 +2254,7 @@ editing = null;
 resetFormFields();
 formKind = "post";
 updateKindUI();
+applyFormDraft();
 }
 function resetFormKeepKind(){
 var k = formKind;
@@ -2320,6 +2262,7 @@ editing = null;
 resetFormFields();
 formKind = k;
 updateKindUI();
+applyFormDraft();
 }
 function enterEditPost(p){
 if (!p) return;
@@ -2397,7 +2340,6 @@ form.addEventListener("submit", function(e){
 e.preventDefault();
 if (submitting) return;
 if (isTourneyQueue()){ toast("大会の募集・参加希望は「LoL 大会マッチング掲示板」から投稿してください"); return; }
-if (!editing && !authUser){ toast("投稿するにはXログインが必要です"); return; }
 var isEditing = !!editing;
 var kind = isEditing ? editing.kind : formKind;
 var riot = document.getElementById("fRiot").value.trim();
@@ -2408,7 +2350,7 @@ var riotValid = isValidRiotId(riot);
 document.getElementById("fieldRiot").classList.toggle("invalid",!riotValid); if (!riotValid) ok = false;
 var xValid = /^[A-Za-z0-9_]{1,15}$/.test(handle);
 document.getElementById("fieldX").classList.toggle("invalid",!xValid); if (!xValid) ok = false;
-var pinValid = isEditing ? true : (authUser ? (pin === "" || /^[0-9]{4}$/.test(pin)) : /^[0-9]{4}$/.test(pin));
+var pinValid = isEditing ? true : /^[0-9]{4}$/.test(pin);
 if (!isEditing) document.getElementById("fieldPin").classList.toggle("invalid",!pinValid); if (!pinValid) ok = false;
 if (kind === "post"){
 var current = Number(document.getElementById("fCurrent").value);
@@ -2467,13 +2409,7 @@ comment: document.getElementById("fComment").value.trim()
 };
 base = MREST;
 }
-if (!isEditing){ if (pin) payload.pin = pin; payload.status = "open"; if (authUser) payload.user_id = authUser.id; }
-else if (authUser){
-var srcArr = kind === "post" ? state.posts : mState.members;
-var origEntry = null;
-for (var oi = 0; oi < srcArr.length; oi++){ if (String(srcArr[oi].id) === String(editing.id)) origEntry = srcArr[oi]; }
-if (origEntry && !origEntry.user_id) payload.user_id = authUser.id;
-}
+if (!isEditing){ payload.pin = pin; payload.status = "open"; }
 submitting = true; submitBtn.disabled = true; submitBtn.textContent = isEditing ? "保存しています…" : (kind === "post" ? "投稿しています…" : "登録しています…");
 var saveId = isEditing ? editing.id : null;
 var saveCols = (base === MREST) ? MEMBER_COLS : POST_COLS;
@@ -2485,7 +2421,7 @@ fetchPromise
 .then(function(data){
 var created = Array.isArray(data) && data[0]? data[0]: payload;
 if (created && created.pin !== undefined) delete created.pin;
-saveProfileRiotId(riot);
+saveCurrentDraft(payload, kind);
 if (isEditing){
 if (kind === "post"){
 state.posts = state.posts.map(function(p){ if (String(p.id) === String(saveId)){ var mg = {}; for (var k in p) mg[k] = p[k]; for (var k2 in created) mg[k2] = created[k2]; if (!mg.id) mg.id = saveId; if (mg.created_at === undefined) mg.created_at = p.created_at; if (mg.report_count === undefined) mg.report_count = p.report_count; if (!mg.status) mg.status = p.status; return mg; } return p; });
@@ -2516,6 +2452,88 @@ document.getElementById(id).addEventListener("input", function(){ this.closest("
 document.getElementById("fCurrent").addEventListener("change", function(){ document.getElementById("fieldRemain").classList.remove("invalid");});
 document.getElementById("fRemain").addEventListener("change", function(){ document.getElementById("fieldRemain").classList.remove("invalid");});
 updateKindUI();
+
+/* ---------- Remembered form values (per browser, localStorage) ----------
+   Only reusable fields are stored: the 削除用パスワード is never saved, and
+   キュー / 人数 / プレイ時間帯 are always reset. One shared draft covers both
+   投稿の種類 because the form is unified (same model as the tournament
+   board's per-form drafts). */
+var FORM_DRAFT_KEY = "lol_form_draft";
+function loadFormDraft(){
+try { var v = JSON.parse(localStorage.getItem(FORM_DRAFT_KEY) || "null"); return (v && typeof v === "object" && !Array.isArray(v)) ? v : null; } catch(e){ return null; }
+}
+function saveFormDraft(d){
+try { localStorage.setItem(FORM_DRAFT_KEY, JSON.stringify(d)); } catch(e){}
+}
+function applyFormDraft(){
+refreshClearSavedBtn();
+if (editing) return;
+var d = loadFormDraft(); if (!d) return;
+var el;
+el = document.getElementById("fRiot"); if (el && typeof d.riot_id === "string") el.value = d.riot_id;
+el = document.getElementById("fX"); if (el && typeof d.x_handle === "string") el.value = d.x_handle.replace(/^@+/, "");
+el = document.getElementById("fComment"); if (el && typeof d.comment === "string") el.value = d.comment;
+el = document.getElementById("fBeginner"); if (el) el.checked = !!d.beginner;
+el = document.getElementById("fVc"); if (el && d.vc) el.value = d.vc;
+el = document.getElementById("fExpiry"); if (el && d.expiry) el.value = d.expiry;
+el = document.getElementById("fRank"); if (el && d.rank_tier) el.value = d.rank_tier;
+wantedRankSelected = {};
+parseWantedRanks(d.wanted_ranks).forEach(function(t){ wantedRankSelected[t] = true; });
+renderWantedRankPicker();
+wantedSelected = {};
+String(d.wanted_roles || "").split(",").forEach(function(s){ var t = s.trim(); if (t) wantedSelected[t] = true; });
+renderPicker();
+el = document.getElementById("mRank"); if (el && d.m_rank_tier) el.value = d.m_rank_tier;
+el = document.getElementById("mPeakRank"); if (el && d.m_peak_rank) el.value = d.m_peak_rank;
+mRoleSelected = {};
+splitTokens(d.m_roles).forEach(function(t){ if (t) mRoleSelected[t] = true; });
+renderMPicker();
+}
+function saveCurrentDraft(payload, kind){
+var d = loadFormDraft() || {};
+d.riot_id = payload.riot_id;
+d.x_handle = payload.x_handle;
+d.comment = payload.comment;
+d.beginner = !!payload.beginner;
+var vcEl = document.getElementById("fVc"); if (vcEl) d.vc = vcEl.value;
+if (kind === "post"){
+d.rank_tier = payload.rank_tier;
+d.wanted_ranks = payload.wanted_ranks;
+d.wanted_roles = payload.wanted_roles;
+var exEl = document.getElementById("fExpiry"); if (exEl) d.expiry = exEl.value;
+} else {
+d.m_rank_tier = payload.rank_tier;
+d.m_peak_rank = payload.peak_rank;
+d.m_roles = payload.roles;
+}
+saveFormDraft(d);
+}
+
+/* Erase remembered form values (opt-out for the auto-fill above).
+   Only the localStorage draft is cleared; posted entries are not touched. */
+function refreshClearSavedBtn(){
+var b = document.getElementById("clearSavedInfo");
+if (b) b.hidden = !loadFormDraft() || isTourneyQueue();
+}
+function clearSavedInfo(){
+confirmAction(
+"保存した入力情報を消去しますか？",
+"この端末（ブラウザ）に保存された Riot ID・X アカウントなどの入力情報が消去され、次回から自動入力されなくなります。投稿済みの募集・参加希望は消えません。",
+"消去する", "confirm-danger",
+function(){
+try { localStorage.removeItem(FORM_DRAFT_KEY); } catch(e){}
+if (!editing){
+var r = document.getElementById("fRiot"); if (r) r.value = "";
+var x = document.getElementById("fX"); if (x) x.value = "";
+}
+refreshClearSavedBtn();
+toast("保存した入力情報を消去しました");
+}
+);
+}
+var clearSavedBtnEl = document.getElementById("clearSavedInfo");
+if (clearSavedBtnEl) clearSavedBtnEl.addEventListener("click", clearSavedInfo);
+applyFormDraft();
 
   /* ================= Members data ================= */
   var mState = { members: [], loading: true, error: false };
@@ -2634,650 +2652,6 @@ updateKindUI();
     return { open: function(){ setOpen(true); } };
   }
   var formToggleCtl = setupFormToggle("postForm", "formToggle", "＋ 投稿する", "閉じる");
-
-  /* ================= X login / profiles / chat / recommendations =================
-     Login is Supabase Auth with the X (Twitter) OAuth provider via
-     supabase-js: the session is persisted by supabase-js, so a returning
-     visitor is still logged in (2回目以降は自動でログイン状態). The
-     profile (X handle / Riot ID from the shared profiles table) prefills
-     the form, entries whose user_id matches the signed-in user are
-     managed without the deletion PIN, and the approval-based 1-on-1
-     chat lives in chat_rooms / chat_messages with Realtime updates. */
-  var sb = null;
-  try { if (window.supabase && window.supabase.createClient) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch(e){ sb = null; }
-  var authReady = false;
-  var authUser = null;
-  var authProfile = null;
-  var profileSyncedFor = null;
-  var chatRooms = [];
-  var chatMessages = [];
-  var chatProfiles = {};
-  var chatLoaded = false;
-  var chatChannel = null;
-  var chatSelectedRoomId = null;
-  var chatBusy = false;
-  var chatErrorMsg = "";
-  var chatDraft = "";
-  var applyTarget = null;
-
-  function xHandleFromUser(user){
-    if (!user) return null;
-    var meta = user.user_metadata || {};
-    var fromMeta = (typeof meta.user_name === "string" && meta.user_name) || (typeof meta.preferred_username === "string" && meta.preferred_username) || null;
-    if (fromMeta) return fromMeta.replace(/^@+/, "");
-    var identities = user.identities || [];
-    var identity = null;
-    for (var i = 0; i < identities.length; i++){ if (identities[i].provider === "twitter"){ identity = identities[i]; break; } }
-    var data = (identity && identity.identity_data) || {};
-    var fromIdentity = (typeof data.user_name === "string" && data.user_name) || (typeof data.preferred_username === "string" && data.preferred_username) || null;
-    return fromIdentity ? fromIdentity.replace(/^@+/, "") : null;
-  }
-  function signInWithX(){
-    if (!sb){ toast("ログイン機能を読み込めませんでした。通信状況を確認して再読み込みしてください"); return; }
-    sb.auth.signInWithOAuth({ provider: "x", options: { redirectTo: BOARD_URL } });
-  }
-  function signOutX(){ if (sb) sb.auth.signOut(); }
-  function renderAuthBar(){
-    var status = document.getElementById("authStatus");
-    var actions = document.getElementById("authActions");
-    if (!status || !actions) return;
-    if (!authReady){ status.textContent = "ログイン状態を確認中…"; actions.innerHTML = ""; return; }
-    if (!authUser){
-      status.textContent = "投稿・チャット・おすすめ提案にはXログインが必要です。";
-      actions.innerHTML = '<button type="button" class="auth-login-btn" id="authBarLoginBtn">' + xSvg() + "Xでログイン</button>";
-      var lb = document.getElementById("authBarLoginBtn");
-      if (lb) lb.addEventListener("click", signInWithX);
-      return;
-    }
-    var handle = (authProfile && authProfile.x_handle) || xHandleFromUser(authUser) || "";
-    var unread = chatUnreadTotal();
-    status.innerHTML = "<b>@" + esc(handle) + '</b><span class="auth-on">ログイン中</span>';
-    actions.innerHTML = '<button type="button" class="auth-chat-btn" id="authBarChatBtn">チャット' + (unread > 0 ? '<span class="unread-badge" aria-label="未読 ' + unread + '件">' + unread + "</span>" : "") + '</button> <button type="button" class="auth-logout-btn" id="authBarLogoutBtn">ログアウト</button>';
-    var cb = document.getElementById("authBarChatBtn");
-    if (cb) cb.addEventListener("click", function(){ openChat(null); });
-    var ob = document.getElementById("authBarLogoutBtn");
-    if (ob) ob.addEventListener("click", signOutX);
-  }
-  function updateFormGate(){
-    var gate = document.getElementById("authGate");
-    var formEl = document.getElementById("postForm");
-    var locked = authReady && !authUser && !(typeof editing !== "undefined" && editing);
-    if (gate) gate.hidden = !locked;
-    if (formEl) formEl.classList.toggle("auth-locked", !!locked);
-  }
-  function updatePinField(){
-    var req = document.getElementById("pinReq");
-    var hint = document.getElementById("pinHint");
-    if (req) req.textContent = authUser ? "任意" : "必須";
-    if (hint) hint.textContent = authUser ? "ログイン中の自分の投稿は、パスワードなしで編集・締め切り・削除できます。設定しておくと、ログアウト中でもパスワードで管理できます。" : "締め切り・削除に使います。忘れると消せないのでメモしてください。";
-  }
-  function prefillFormFromProfile(){
-    if (typeof editing !== "undefined" && editing) return;
-    if (!authProfile) return;
-    var fx = document.getElementById("fX");
-    if (fx && authProfile.x_handle && !fx.value) fx.value = authProfile.x_handle;
-    var fr = document.getElementById("fRiot");
-    if (fr && authProfile.riot_id && !fr.value) fr.value = authProfile.riot_id;
-  }
-  function syncProfile(){
-    if (!sb || !authUser) return;
-    if (profileSyncedFor === authUser.id) return;
-    profileSyncedFor = authUser.id;
-    var uid = authUser.id;
-    var handle = xHandleFromUser(authUser);
-    var chain = handle ? sb.from("profiles").upsert({ user_id: uid, x_handle: handle }, { onConflict: "user_id" }) : Promise.resolve(null);
-    Promise.resolve(chain).then(function(){
-      return sb.from("profiles").select("user_id, x_handle, riot_id").eq("user_id", uid).maybeSingle();
-    }).then(function(res){
-      if (!authUser || authUser.id !== uid) return;
-      if (res && res.data) authProfile = res.data;
-      else if (handle) authProfile = { user_id: uid, x_handle: handle, riot_id: null };
-      prefillFormFromProfile();
-      renderAuthBar();
-      try{ renderReco(); }catch(e){}
-    }).catch(function(){
-      if (!authUser || authUser.id !== uid) return;
-      if (handle){ authProfile = { user_id: uid, x_handle: handle, riot_id: null }; prefillFormFromProfile(); renderAuthBar(); }
-    });
-  }
-  function saveProfileRiotId(riot){
-    if (!sb || !authUser || !riot) return;
-    var uid = authUser.id;
-    sb.from("profiles").upsert({ user_id: uid, riot_id: riot }, { onConflict: "user_id" }).then(function(res){
-      if (res && !res.error && authProfile && authUser && authUser.id === uid) authProfile.riot_id = riot;
-    }, function(){});
-  }
-  function setAuthState(session){
-    var prevId = authUser ? authUser.id : null;
-    authUser = session ? session.user : null;
-    authReady = true;
-    var nowId = authUser ? authUser.id : null;
-    renderAuthBar();
-    updateFormGate();
-    updatePinField();
-    if (nowId && nowId !== prevId){
-      profileSyncedFor = null;
-      syncProfile();
-      loadChatData();
-      subscribeChat();
-    }
-    if (!nowId){
-      authProfile = null;
-      chatRooms = []; chatMessages = []; chatLoaded = false; chatSelectedRoomId = null;
-      var ov = document.getElementById("chatOverlay"); if (ov) ov.hidden = true;
-      document.body.style.overflow = "";
-      unsubscribeChat();
-    }
-    try{ renderList(); }catch(e){}
-  }
-  function initAuth(){
-    if (!sb){ authReady = true; authUser = null; renderAuthBar(); updateFormGate(); updatePinField(); return; }
-    sb.auth.getSession().then(function(res){ setAuthState(res && res.data ? res.data.session : null); }, function(){ setAuthState(null); });
-    sb.auth.onAuthStateChange(function(_ev, session){ setAuthState(session); });
-  }
-
-  /* ---------- Chat: read markers / unread ---------- */
-  var CHAT_READ_KEY = "lol-matching-board:chat-read";
-  function loadReadMap(){
-    try {
-      var raw = localStorage.getItem(CHAT_READ_KEY);
-      if (!raw) return {};
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return {};
-      var map = {};
-      for (var k in parsed){ if (typeof parsed[k] === "string") map[k] = parsed[k]; }
-      return map;
-    } catch(e){ return {}; }
-  }
-  function markRoomRead(roomId){
-    try {
-      var map = loadReadMap();
-      map[String(roomId)] = new Date().toISOString();
-      localStorage.setItem(CHAT_READ_KEY, JSON.stringify(map));
-    } catch(e){}
-  }
-  function countUnread(room){
-    if (!authUser) return 0;
-    var readAt = loadReadMap()[String(room.id)];
-    var n = 0;
-    for (var i = 0; i < chatMessages.length; i++){
-      var m = chatMessages[i];
-      if (m.room_id === room.id && m.sender_id !== authUser.id && (!readAt || m.created_at > readAt)) n++;
-    }
-    return n;
-  }
-  function chatUnreadTotal(){
-    if (!authUser || !chatLoaded) return 0;
-    var s = 0;
-    for (var i = 0; i < chatRooms.length; i++) s += countUnread(chatRooms[i]);
-    return s;
-  }
-  function appliedKeySet(){
-    var s = {};
-    if (!authUser) return s;
-    for (var i = 0; i < chatRooms.length; i++){
-      var r = chatRooms[i];
-      if (r.applicant_id === authUser.id) s[r.source + ":" + r.row_id] = r;
-    }
-    return s;
-  }
-  function chatUnlinkedNotice(){
-    toast("相手がアカウント未連携のため、掲示板内チャットは使えません。Xから連絡してください");
-  }
-  function chatClosedNotice(){
-    toast("この投稿は締め切られているため、チャットで応募できません");
-  }
-  function chatBtnHtml(kind, e, closed){
-    if (authUser && e.user_id && e.user_id === authUser.id)
-      return '<button type="button" class="chat-btn" data-chat-open="1">応募を確認</button>';
-    if (!authUser)
-      return '<button type="button" class="chat-btn" data-chat-login="1">チャット</button>';
-    if (!e.user_id)
-      return '<button type="button" class="chat-btn unavailable" data-chat-unlinked="1">チャット不可</button>';
-    var src = kind === "post" ? "posts" : "members";
-    if (appliedKeySet()[src + ":" + e.id]) return '<button type="button" class="chat-btn applied" data-chat-open="1">応募済み（チャットを開く）</button>';
-    if (closed)
-      return '<button type="button" class="chat-btn unavailable" data-chat-closed="1">チャット不可</button>';
-    return '<button type="button" class="chat-btn" data-chat-apply="' + kind + '" data-chat-id="' + esc(e.id) + '">チャットで応募</button>';
-  }
-
-  /* ---------- Chat: data ---------- */
-  function loadChatData(){
-    if (!sb || !authUser) return Promise.resolve();
-    var uid = authUser.id;
-    return sb.from("chat_rooms")
-      .select("id, source, row_id, owner_id, applicant_id, status, last_message_at, created_at")
-      .or("owner_id.eq." + uid + ",applicant_id.eq." + uid)
-      .order("last_message_at", { ascending: false, nullsFirst: false })
-      .then(function(res){
-        if (!authUser || authUser.id !== uid) return null;
-        if (res.error) return null;
-        chatRooms = res.data || [];
-        var ids = chatRooms.map(function(r){ return r.id; });
-        if (!ids.length){ chatMessages = []; chatLoaded = true; afterChatData(); return null; }
-        return sb.from("chat_messages")
-          .select("id, room_id, sender_id, body, created_at")
-          .in("room_id", ids)
-          .order("created_at", { ascending: true })
-          .limit(1000)
-          .then(function(mres){
-            if (!mres.error) chatMessages = mres.data || [];
-            chatLoaded = true;
-            afterChatData();
-            return null;
-          });
-      })
-      .catch(function(){ return null; });
-  }
-  function afterChatData(){
-    if (chatSelectedRoomId !== null) markRoomRead(chatSelectedRoomId);
-    renderAuthBar();
-    loadChatProfiles();
-    var ov = document.getElementById("chatOverlay");
-    if (ov && !ov.hidden) renderChatBody();
-    try{ renderList(); }catch(e){}
-  }
-  function loadChatProfiles(){
-    if (!sb || !authUser) return;
-    var need = {};
-    chatRooms.forEach(function(r){
-      var other = r.owner_id === authUser.id ? r.applicant_id : r.owner_id;
-      if (other && !chatProfiles[other]) need[other] = true;
-    });
-    var ids = Object.keys(need);
-    if (!ids.length) return;
-    sb.from("profiles").select("user_id, x_handle, riot_id").in("user_id", ids).then(function(res){
-      if (res.error || !res.data) return;
-      res.data.forEach(function(p){ chatProfiles[p.user_id] = p; });
-      var ov = document.getElementById("chatOverlay");
-      if (ov && !ov.hidden) renderChatBody();
-    }, function(){});
-  }
-  function subscribeChat(){
-    if (!sb || !authUser || chatChannel) return;
-    chatChannel = sb.channel("chat-watch-" + authUser.id)
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, function(){ loadChatData(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_rooms" }, function(){ loadChatData(); })
-      .subscribe();
-  }
-  function unsubscribeChat(){
-    if (sb && chatChannel){ try { sb.removeChannel(chatChannel); } catch(e){} chatChannel = null; }
-  }
-
-  /* ---------- Chat: labels ---------- */
-  function chatEntryFor(room){
-    var arr = room.source === "posts" ? state.posts : mState.members;
-    for (var i = 0; i < arr.length; i++){ if (String(arr[i].id) === String(room.row_id)) return arr[i]; }
-    return null;
-  }
-  function chatEntryLabel(room){
-    var kind = room.source === "posts" ? "募集" : "参加希望";
-    var e = chatEntryFor(room);
-    if (!e) return kind + "（削除されました）";
-    var q = e.queue ? normalizeQueue(e.queue) + " ／ " : "";
-    return q + kind + "：" + e.riot_id + "（" + (e.rank_tier || "") + "）";
-  }
-  function chatCounterpartLabel(room){
-    if (!authUser) return "相手";
-    var other = room.owner_id === authUser.id ? room.applicant_id : room.owner_id;
-    var e = chatEntryFor(room);
-    if (e && room.owner_id === other && e.x_handle) return "@" + String(e.x_handle).replace(/^@+/, "");
-    var p = chatProfiles[other];
-    if (p && p.x_handle) return "@" + p.x_handle;
-    return "相手";
-  }
-
-  /* ---------- Chat: screen ---------- */
-  var CHAT_STATUS_LABEL = { pending: "承認待ち", approved: "承認済み", rejected: "却下" };
-  function openChat(roomId){
-    if (!authUser){ signInWithX(); return; }
-    chatSelectedRoomId = roomId || null;
-    chatErrorMsg = ""; chatDraft = "";
-    if (chatSelectedRoomId !== null) markRoomRead(chatSelectedRoomId);
-    var ov = document.getElementById("chatOverlay");
-    if (ov) ov.hidden = false;
-    document.body.style.overflow = "hidden";
-    renderChatBody();
-    loadChatData();
-  }
-  function closeChat(){
-    var ov = document.getElementById("chatOverlay");
-    if (ov) ov.hidden = true;
-    document.body.style.overflow = "";
-    chatSelectedRoomId = null;
-    renderAuthBar();
-  }
-  function roomLastMessage(room){
-    var last = null;
-    for (var i = 0; i < chatMessages.length; i++){ if (chatMessages[i].room_id === room.id) last = chatMessages[i]; }
-    return last;
-  }
-  function renderChatBody(){
-    var body = document.getElementById("chatBody");
-    if (!body || !authUser) return;
-    if (chatSelectedRoomId !== null){
-      var room = null;
-      for (var i = 0; i < chatRooms.length; i++){ if (chatRooms[i].id === chatSelectedRoomId) room = chatRooms[i]; }
-      if (room){ renderThread(body, room); return; }
-      if (chatLoaded) chatSelectedRoomId = null;
-      else { body.innerHTML = '<div class="state-box"><div class="spinner" aria-hidden="true"></div><b>チャットを読み込んでいます…</b></div>'; return; }
-    }
-    if (!chatLoaded){ body.innerHTML = '<div class="state-box"><div class="spinner" aria-hidden="true"></div><b>チャットを読み込んでいます…</b></div>'; return; }
-    if (!chatRooms.length){
-      body.innerHTML = '<div class="state-box"><b>まだチャットはありません</b><p>気になる投稿の「チャットで応募」から応募すると、ここに表示されます。あなた宛の応募もここに届きます。</p></div>';
-      return;
-    }
-    body.innerHTML = chatRooms.map(function(room){
-      var isOwner = room.owner_id === authUser.id;
-      var unread = countUnread(room);
-      var last = roomLastMessage(room);
-      return '<button type="button" class="room-card" data-room-open="' + room.id + '">' +
-        '<span class="room-top">' +
-        '<span class="room-kind ' + (isOwner ? "incoming" : "outgoing") + '">' + (isOwner ? "自分宛の応募" : "自分の応募") + "</span>" +
-        '<span class="room-status ' + esc(room.status) + '">' + (CHAT_STATUS_LABEL[room.status] || room.status) + "</span>" +
-        (unread > 0 ? '<span class="room-unread" aria-label="未読 ' + unread + '件">' + unread + "</span>" : "") +
-        (last ? '<span class="room-time">' + esc(timeAgo(last.created_at)) + "</span>" : "") +
-        "</span>" +
-        '<span class="room-label">' + esc(chatEntryLabel(room)) + "</span>" +
-        '<span class="room-other">相手: ' + esc(chatCounterpartLabel(room)) + "</span>" +
-        (last ? '<span class="room-last">' + (last.sender_id === authUser.id ? "自分: " : "") + esc(last.body) + "</span>" : "") +
-        "</button>";
-    }).join("");
-    Array.prototype.forEach.call(body.querySelectorAll("[data-room-open]"), function(btn){
-      btn.addEventListener("click", function(){
-        chatSelectedRoomId = Number(btn.getAttribute("data-room-open"));
-        chatErrorMsg = ""; chatDraft = "";
-        markRoomRead(chatSelectedRoomId);
-        renderChatBody();
-        renderAuthBar();
-      });
-    });
-  }
-  function renderThread(body, room){
-    var isOwner = room.owner_id === authUser.id;
-    var msgs = chatMessages.filter(function(m){ return m.room_id === room.id; });
-    var html = '<button type="button" class="chat-back" id="chatBackBtn">← 一覧に戻る</button>';
-    html += '<div class="thread-info"><p class="t-label">' + esc(chatEntryLabel(room)) + '</p>' +
-      '<p class="t-sub">相手: ' + esc(chatCounterpartLabel(room)) + " ／ 状態: " + (CHAT_STATUS_LABEL[room.status] || room.status) + "</p>";
-    if (isOwner && room.status === "pending"){
-      html += '<div class="thread-respond"><span class="q">この応募を承認しますか？</span>' +
-        '<button type="button" class="approve-btn" id="respondApprove"' + (chatBusy ? " disabled" : "") + ">承認する</button>" +
-        '<button type="button" class="reject-btn" id="respondReject"' + (chatBusy ? " disabled" : "") + ">却下する</button></div>";
-    }
-    if (room.status === "pending" && !isOwner) html += '<p class="thread-note">投稿者の承認待ちです。承認されるとメッセージを送れるようになります。</p>';
-    if (room.status === "rejected") html += '<p class="thread-note">この応募は却下されました。</p>';
-    html += "</div>";
-    html += '<div class="msg-list">';
-    if (!msgs.length) html += '<p class="thread-note" style="text-align:center">メッセージはまだありません。</p>';
-    msgs.forEach(function(m){
-      var mine = m.sender_id === authUser.id;
-      html += '<div class="msg ' + (mine ? "mine" : "theirs") + '"><p>' + esc(m.body) + '</p><span class="msg-time">' + esc(timeAgo(m.created_at)) + "</span></div>";
-    });
-    html += "</div>";
-    if (chatErrorMsg) html += '<p class="chat-error" role="alert">' + esc(chatErrorMsg) + "</p>";
-    if (room.status === "approved"){
-      html += '<form class="chat-send" id="chatSendForm"><textarea id="chatDraft" maxlength="500" rows="2" placeholder="メッセージを入力" aria-label="メッセージ">' + esc(chatDraft) + '</textarea><button type="submit" id="chatSendBtn"' + (chatBusy || !chatDraft.trim() ? " disabled" : "") + ">送信</button></form>";
-    }
-    body.innerHTML = html;
-    var back = document.getElementById("chatBackBtn");
-    if (back) back.addEventListener("click", function(){ chatSelectedRoomId = null; chatErrorMsg = ""; chatDraft = ""; renderChatBody(); });
-    var ap = document.getElementById("respondApprove");
-    if (ap) ap.addEventListener("click", function(){ respondRoom("approved"); });
-    var rj = document.getElementById("respondReject");
-    if (rj) rj.addEventListener("click", function(){ respondRoom("rejected"); });
-    var ta = document.getElementById("chatDraft");
-    if (ta) ta.addEventListener("input", function(){
-      chatDraft = ta.value;
-      var sendBtn = document.getElementById("chatSendBtn");
-      if (sendBtn) sendBtn.disabled = chatBusy || !ta.value.trim();
-    });
-    var sf = document.getElementById("chatSendForm");
-    if (sf) sf.addEventListener("submit", function(e){
-      e.preventDefault();
-      var taEl = document.getElementById("chatDraft");
-      var v = taEl ? taEl.value.trim() : "";
-      if (!v || chatBusy) return;
-      if (containsNgWord([v])){ chatErrorMsg = NG_WORD_ERROR; renderChatBody(); return; }
-      chatDraft = "";
-      sendChatMessage(v);
-    });
-    body.scrollTop = body.scrollHeight;
-  }
-  function respondRoom(status){
-    if (!sb || !authUser || chatSelectedRoomId === null || chatBusy) return;
-    chatBusy = true;
-    renderChatBody();
-    var roomId = chatSelectedRoomId;
-    sb.from("chat_rooms").update({ status: status }).eq("id", roomId).then(function(res){
-      chatBusy = false;
-      if (res.error){ chatErrorMsg = "回答に失敗しました。もう一度お試しください。"; renderChatBody(); return; }
-      chatErrorMsg = "";
-      toast(status === "approved" ? "応募を承認しました" : "応募を却下しました");
-      loadChatData();
-    }, function(){
-      chatBusy = false;
-      chatErrorMsg = "回答に失敗しました。もう一度お試しください。";
-      renderChatBody();
-    });
-  }
-  function sendChatMessage(bodyText){
-    if (!sb || !authUser || chatSelectedRoomId === null) return;
-    chatBusy = true; chatErrorMsg = "";
-    renderChatBody();
-    var roomId = chatSelectedRoomId;
-    var uid = authUser.id;
-    sb.from("chat_messages").insert({ room_id: roomId, sender_id: uid, body: bodyText }).then(function(res){
-      if (res.error){
-        chatBusy = false;
-        chatErrorMsg = "送信に失敗しました。もう一度お試しください。";
-        chatDraft = bodyText;
-        renderChatBody();
-        return null;
-      }
-      return sb.from("chat_rooms").update({ last_message_at: new Date().toISOString() }).eq("id", roomId).then(function(){
-        chatBusy = false;
-        renderChatBody();
-        loadChatData();
-        return null;
-      });
-    }, function(){
-      chatBusy = false;
-      chatErrorMsg = "送信に失敗しました。もう一度お試しください。";
-      chatDraft = bodyText;
-      renderChatBody();
-    });
-  }
-
-  /* ---------- Chat: apply ---------- */
-  function openApply(kind, id){
-    if (!authUser){ signInWithX(); return; }
-    var arr = kind === "post" ? state.posts : mState.members;
-    var entry = null;
-    for (var i = 0; i < arr.length; i++){ if (String(arr[i].id) === String(id)) entry = arr[i]; }
-    if (!entry || !entry.user_id) return;
-    var applied = appliedKeySet()[(kind === "post" ? "posts" : "members") + ":" + entry.id];
-    if (applied){ openChat(applied.id); return; }
-    applyTarget = { kind: kind, entry: entry };
-    var info = document.getElementById("applyTargetInfo");
-    if (info) info.textContent = (kind === "post" ? "募集" : "参加希望") + "：" + entry.riot_id + "（" + (entry.rank_tier || "") + "）／ @" + String(entry.x_handle || "").replace(/^@+/, "");
-    var msgEl = document.getElementById("applyMessage");
-    if (msgEl) msgEl.value = "";
-    var errEl = document.getElementById("applyError");
-    if (errEl) errEl.textContent = "";
-    var d = document.getElementById("applyDialog");
-    if (d && typeof d.showModal === "function") d.showModal();
-  }
-  function finishApply(roomId, existed){
-    var d = document.getElementById("applyDialog");
-    if (d && d.open) d.close();
-    toast(existed ? "この投稿には応募済みです。チャットを開きます" : "応募しました！投稿者の承認をお待ちください");
-    applyTarget = null;
-    loadChatData().then(function(){ openChat(roomId); });
-  }
-  function submitApply(){
-    var msgEl = document.getElementById("applyMessage");
-    var errEl = document.getElementById("applyError");
-    var msg = msgEl ? msgEl.value.trim() : "";
-    if (!msg){ if (errEl) errEl.textContent = "ひと言メッセージを入力してください"; return; }
-    if (containsNgWord([msg])){ if (errEl) errEl.textContent = NG_WORD_ERROR; return; }
-    if (!sb || !authUser || !applyTarget){ if (errEl) errEl.textContent = "応募に失敗しました。もう一度お試しください。"; return; }
-    var btn = document.getElementById("applySubmit");
-    if (btn){ btn.disabled = true; btn.textContent = "送信中…"; }
-    var source = applyTarget.kind === "post" ? "posts" : "members";
-    var entry = applyTarget.entry;
-    var uid = authUser.id;
-    var done = function(){ if (btn){ btn.disabled = false; btn.textContent = "この内容で応募する"; } };
-    sb.from("chat_rooms")
-      .select("id, source, row_id, owner_id, applicant_id, status, last_message_at, created_at")
-      .eq("source", source).eq("row_id", entry.id).eq("applicant_id", uid).limit(1)
-      .then(function(res){
-        var found = res.data && res.data[0];
-        if (found){ done(); finishApply(found.id, true); return null; }
-        var now = new Date().toISOString();
-        return sb.from("chat_rooms")
-          .insert({ source: source, row_id: entry.id, owner_id: entry.user_id, applicant_id: uid, status: "pending", last_message_at: now })
-          .select("id").single()
-          .then(function(cres){
-            if (cres.error || !cres.data) throw new Error("room");
-            var roomId = cres.data.id;
-            return sb.from("chat_messages").insert({ room_id: roomId, sender_id: uid, body: msg }).then(function(mres){
-              if (mres.error) throw new Error("msg");
-              done();
-              finishApply(roomId, false);
-              return null;
-            });
-          });
-      })
-      .catch(function(){
-        done();
-        if (errEl) errEl.textContent = "応募に失敗しました。もう一度お試しください。";
-      });
-  }
-
-  /* ---------- Recommendations （あなたへのおすすめ） ----------
-     Scores the opposite kind of entry against the viewer's own latest
-     entry. Queue agreement is required; the score then adds rank fit
-     (the post's 募集ランク vs the member's current rank), role fit and
-     complement, VC compatibility, and a bonus when the candidate post
-     is 【今すぐ】. Self-reported stats are not scored. */
-  function vcCompatible(a, b){
-    function norm(v){
-      var s = v ? String(v) : "どちらでも可";
-      if (s === "指定なし") s = "どちらでも可";
-      if (s.indexOf("VCなし") === 0) s = "VCなし";
-      return s;
-    }
-    var x = norm(a), y = norm(b);
-    if (x === "VCなし" || y === "VCなし") return x === y;
-    return x === y || x === "どちらでも可" || y === "どちらでも可";
-  }
-  function normRoleToken(r){ return roleLabel(String(r == null ? "" : r).trim()); }
-  function scoreReco(mineKind, mine, candKind, cand){
-    var post = mineKind === "post" ? mine : cand;
-    var member = mineKind === "member" ? mine : cand;
-    if (!post || !member) return null;
-    if (post.status !== "open" || member.status !== "open") return null;
-    var pq = normalizeQueue(post.queue);
-    if (member.queue && normalizeQueue(member.queue) !== pq) return null;
-    var score = 40;
-    var reasons = ["キュー（" + pq + "）が一致"];
-    var wr = parseWantedRanks(post.wanted_ranks);
-    if (wr.length){
-      if (member.rank_tier && wr.indexOf(member.rank_tier) !== -1){
-        score += 25;
-        reasons.push("募集ランクに現在ランク（" + member.rank_tier + "）が含まれます");
-      }
-    } else {
-      score += 10;
-      reasons.push("募集ランクは全ランク可です");
-    }
-    var wantedRoles = String(post.wanted_roles || "誰でも").split(",").map(normRoleToken).filter(Boolean);
-    var memberRoles = splitTokens(member.roles).map(normRoleToken);
-    if (!memberRoles.length) memberRoles = ["どこでも"];
-    var covered = wantedRoles.filter(function(r){ return memberRoles.indexOf(r) !== -1 || memberRoles.indexOf("どこでも") !== -1; });
-    var overlap = covered.length ? covered : (wantedRoles.indexOf("どこでも") !== -1 ? memberRoles.slice(0, 1) : []);
-    if (overlap.length){
-      score += 15;
-      reasons.push("募集ロール（" + overlap.join("・") + "）に対応できます");
-      var mainNorm = normRoleToken(post.main_role || "");
-      var comp = null;
-      for (var ci = 0; ci < overlap.length; ci++){ if (overlap[ci] !== mainNorm && overlap[ci] !== "どこでも"){ comp = overlap[ci]; break; } }
-      if (comp){
-        score += 10;
-        reasons.push("募集側のメインロール（" + (roleLabel(post.main_role || "") || post.main_role || "") + "）と被らないロールを補えます");
-      }
-    }
-    if (vcCompatible(post.vc, member.vc)){ score += 10; reasons.push("VC条件が合います"); }
-    if (candKind === "post" && isNowPost(cand)){ score += 10; reasons.push("【今すぐ】募集中です"); }
-    return { score: score, reasons: reasons };
-  }
-  function renderReco(){
-    var area = document.getElementById("recoArea");
-    if (!area) return;
-    if (!authUser || !authProfile){ area.innerHTML = ""; return; }
-    var uid = authUser.id;
-    var mineItems = [];
-    visiblePosts().forEach(function(p){ if (p.user_id === uid) mineItems.push({ kind: "post", e: p }); });
-    visibleMembers().forEach(function(m){ if (m.user_id === uid) mineItems.push({ kind: "member", e: m }); });
-    if (!mineItems.length){ area.innerHTML = ""; return; }
-    mineItems.sort(function(a, b){ return itemTime(b) - itemTime(a); });
-    var mine = mineItems[0];
-    var candItems = [];
-    if (mine.kind === "post") visibleMembers().forEach(function(m){ candItems.push({ kind: "member", e: m }); });
-    else visiblePosts().forEach(function(p){ candItems.push({ kind: "post", e: p }); });
-    var scored = [];
-    candItems.forEach(function(c){
-      if (c.e.user_id === uid) return;
-      var r = scoreReco(mine.kind, mine.e, c.kind, c.e);
-      if (r && r.score >= 50) scored.push({ kind: c.kind, e: c.e, score: r.score, reasons: r.reasons });
-    });
-    scored.sort(function(a, b){ return b.score - a.score; });
-    scored = scored.slice(0, 5);
-    if (!scored.length){ area.innerHTML = ""; return; }
-    area.innerHTML = '<section class="reco-panel" aria-label="あなたへのおすすめ">' +
-      "<h2>あなたへのおすすめ</h2>" +
-      '<p class="reco-sub">あなたの最新の' + (mine.kind === "post" ? "募集" : "参加希望") + "の条件に合う相手を、キュー・ランク・ロール・VCから提案しています。</p>" +
-      '<div class="reco-list">' + scored.map(function(s){
-        var e = s.e;
-        var handle = String(e.x_handle || "").replace(/^@+/, "");
-        var btn = chatBtnHtml(s.kind, e, e.status !== "open");
-        var xb = handle ? '<a class="x-btn" href="https://x.com/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer">' + xSvg() + 'Xで連絡する</a>' : "";
-        var actions = (xb || btn) ? '<div class="reco-actions"><div class="contact-btns' + (xb && btn ? " has-chat" : "") + '">' + xb + btn + '</div>' + (handle ? '<div class="contact-meta"><span class="handle">@' + esc(handle) + "</span></div>" : "") + "</div>" : "";
-        return '<div class="reco-card"><div class="reco-top">' +
-          (s.kind === "post" ? '<span class="badge badge-kind-post">募集</span>' : '<span class="badge badge-kind-member">参加希望</span>') +
-          (e.queue ? '<span class="badge badge-queue">' + esc(normalizeQueue(e.queue)) + "</span>" : "") +
-          (e.rank_tier ? '<span class="badge badge-rank">' + rankIconHtml(e.rank_tier) + "</span>" : "") +
-          '<span class="riot">' + esc(e.riot_id || "") + "</span>" +
-          "</div>" +
-          '<div class="reco-reasons">' + s.reasons.map(function(r){ return '<span class="reco-reason">' + esc(r) + "</span>"; }).join("") + "</div>" +
-          actions +
-          "</div>";
-      }).join("") + "</div></section>";
-  }
-
-  /* ---------- Auth / chat wiring ---------- */
-  var chatCloseBtn = document.getElementById("chatCloseBtn");
-  if (chatCloseBtn) chatCloseBtn.addEventListener("click", closeChat);
-  var chatOverlayEl = document.getElementById("chatOverlay");
-  if (chatOverlayEl) chatOverlayEl.addEventListener("click", function(e){ if (e.target === chatOverlayEl) closeChat(); });
-  var applyCancelBtn = document.getElementById("applyCancel");
-  if (applyCancelBtn) applyCancelBtn.addEventListener("click", function(){ var d = document.getElementById("applyDialog"); if (d && d.open) d.close(); });
-  var applySubmitBtn = document.getElementById("applySubmit");
-  if (applySubmitBtn) applySubmitBtn.addEventListener("click", submitApply);
-  var gateLoginBtn = document.getElementById("authGateLoginBtn");
-  if (gateLoginBtn) gateLoginBtn.addEventListener("click", signInWithX);
-  var recoAreaEl = document.getElementById("recoArea");
-  if (recoAreaEl) recoAreaEl.addEventListener("click", function(ev){
-    var t = ev.target;
-    while (t && t !== recoAreaEl && !t.getAttribute("data-chat-apply") && !t.getAttribute("data-chat-open") && !t.getAttribute("data-chat-login") && !t.getAttribute("data-chat-unlinked") && !t.getAttribute("data-chat-closed")) t = t.parentElement;
-    if (!t || t === recoAreaEl) return;
-    if (t.getAttribute("data-chat-apply")) openApply(t.getAttribute("data-chat-apply"), t.getAttribute("data-chat-id"));
-    else if (t.getAttribute("data-chat-open")) openChat(null);
-    else if (t.getAttribute("data-chat-login")) signInWithX();
-    else if (t.getAttribute("data-chat-unlinked")) chatUnlinkedNotice();
-    else if (t.getAttribute("data-chat-closed")) chatClosedNotice();
-  });
-  initAuth();
 
   renderTabs();
   fetchBans().then(function(){ renderTabs(); renderList(); });
