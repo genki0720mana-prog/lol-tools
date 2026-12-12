@@ -160,6 +160,10 @@
     color:inherit;cursor:pointer;text-align:left;
   }
   .events-panel:not(.open) .events-head{border-bottom:none}
+  .events-panel.has-featured .events-head{border-bottom:1px solid var(--line)}
+  .events-panel.no-rest .events-head{cursor:default}
+  .events-panel.no-rest .events-chevron{display:none}
+  #eventsFeatured{padding-bottom:2px}
   .events-head:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:8px}
   .events-head .events-title{font-family:"Zen Kaku Gothic New",sans-serif;font-size:18px;font-weight:900;margin:0}
   .events-head #eventsCount{font-size:12.5px;color:var(--ink-3);font-weight:700}
@@ -659,6 +663,7 @@
       <span id="eventsLiveMark" class="events-live-mark" hidden><span class="live-dot" aria-hidden="true"></span>開催中あり</span>
       <span class="events-chevron" aria-hidden="true">▽</span>
     </button>
+    <div id="eventsFeatured" hidden></div>
     <div id="eventsList" hidden></div>
   </div>
 </section>
@@ -1747,18 +1752,20 @@ function findEvent(id){
 for (var i = 0; i < tourneyEvents.length; i++) if (String(tourneyEvents[i].id) === String(id)) return tourneyEvents[i];
 return null;
 }
-function renderEvents(){
-var section = document.getElementById("eventsSection");
-var list = document.getElementById("eventsList");
-var count = document.getElementById("eventsCount");
-var liveMark = document.getElementById("eventsLiveMark");
-if (!section ||!list) return;
-if (!tourneyEvents.length){ section.hidden = true; list.innerHTML = ""; if (count) count.textContent = ""; if (liveMark) liveMark.hidden = true; return;}
-section.hidden = false;
-if (count) count.textContent = "（" + tourneyEvents.length + "件）";
-var displayEvents = tourneyEvents.slice().sort(compareEvents);
-if (liveMark) liveMark.hidden = !displayEvents.some(isLiveEvent);
-list.innerHTML = displayEvents.map(function(ev){
+function pickFeaturedEvent(events){
+/* 一番HOTな大会：ピン留め（OTP杯）優先 → 募集・参加希望の合計が多い順 → 開催日が近い順 */
+var hot = events.filter(function(ev){ return isHotEvent(ev);});
+if (!hot.length) return null;
+hot.sort(function(a, b){
+var ap = isPinnedEvent(a)? 1: 0, bp = isPinnedEvent(b)? 1: 0;
+if (ap!== bp) return bp - ap;
+var ac = eventEntryCount(a), bc = eventEntryCount(b);
+if (ac!== bc) return bc - ac;
+return compareEvents(a, b);
+});
+return hot[0];
+}
+function eventRowHtml(ev){
 var meta = '<span>開催日 <strong>' + esc(formatEventDate(ev.event_date)) + '</strong></span>';
 if (dateOnlyStr(ev.entry_deadline)) meta += '<span class="event-deadline">締切 ' + esc(formatMonthDay(ev.entry_deadline)) + '</span>';
 var url = String(ev.source_url || "").trim();
@@ -1773,16 +1780,46 @@ var liveClass = live? ' is-live': "";
 var streamUrl = String(ev.stream_url || "").trim();
 var streamBtn = /^https?:\/\//i.test(streamUrl)? '<a class="event-btn stream" href="' + esc(streamUrl) + '" target="_blank" rel="noopener noreferrer">▶ 配信を見る</a>': "";
 return '<article class="event-row' + hotClass + liveClass + '"><div class="event-main"><h3 class="event-name">' + esc(ev.name) + liveBadge + hotBadge + '</h3><div class="event-meta">' + meta + '</div>' + note + '</div><div class="event-actions">' + streamBtn + '<button type="button" class="event-btn primary" data-event-recruit="' + esc(ev.id) + '">この大会で募集する</button><button type="button" class="event-btn" data-event-search="' + esc(ev.id) + '">この大会で探す</button>' + adminBtn + '</div></article>';
-}).join("");
-Array.prototype.forEach.call(list.querySelectorAll("[data-event-recruit]"), function(btn){
+}
+function bindEventActions(container){
+if (!container) return;
+Array.prototype.forEach.call(container.querySelectorAll("[data-event-recruit]"), function(btn){
 btn.addEventListener("click", function(){ useEventForPost(btn.getAttribute("data-event-recruit"));});
 });
-Array.prototype.forEach.call(list.querySelectorAll("[data-event-search]"), function(btn){
+Array.prototype.forEach.call(container.querySelectorAll("[data-event-search]"), function(btn){
 btn.addEventListener("click", function(){ useEventForMember(btn.getAttribute("data-event-search"));});
 });
-Array.prototype.forEach.call(list.querySelectorAll("[data-event-delete]"), function(btn){
+Array.prototype.forEach.call(container.querySelectorAll("[data-event-delete]"), function(btn){
 btn.addEventListener("click", function(){ adminDeleteEvent(btn.getAttribute("data-event-delete"));});
 });
+}
+function renderEvents(){
+var section = document.getElementById("eventsSection");
+var list = document.getElementById("eventsList");
+var featuredBox = document.getElementById("eventsFeatured");
+var panel = document.getElementById("eventsPanel");
+var count = document.getElementById("eventsCount");
+var liveMark = document.getElementById("eventsLiveMark");
+if (!section ||!list) return;
+if (!tourneyEvents.length){ section.hidden = true; list.innerHTML = ""; if (featuredBox){ featuredBox.innerHTML = ""; featuredBox.hidden = true;} if (panel){ panel.classList.remove("has-featured"); panel.classList.remove("no-rest");} if (count) count.textContent = ""; if (liveMark) liveMark.hidden = true; return;}
+section.hidden = false;
+if (count) count.textContent = "（" + tourneyEvents.length + "件）";
+var displayEvents = tourneyEvents.slice().sort(compareEvents);
+if (liveMark) liveMark.hidden = !displayEvents.some(isLiveEvent);
+/* 一番HOTな大会だけは折り畳みの外（常時表示）に切り分け、残りを折り畳み内に出す */
+var featured = pickFeaturedEvent(displayEvents);
+var rest = featured? displayEvents.filter(function(ev){ return String(ev.id)!== String(featured.id);}): displayEvents;
+if (featuredBox){
+if (featured){ featuredBox.innerHTML = eventRowHtml(featured); featuredBox.hidden = false;}
+else { featuredBox.innerHTML = ""; featuredBox.hidden = true;}
+}
+if (panel){
+if (featured) panel.classList.add("has-featured"); else panel.classList.remove("has-featured");
+if (!rest.length) panel.classList.add("no-rest"); else panel.classList.remove("no-rest");
+}
+list.innerHTML = rest.map(eventRowHtml).join("");
+bindEventActions(list);
+bindEventActions(featuredBox);
 }
 function useEventForPost(id){
 var ev = findEvent(id); if (!ev) return;
@@ -1851,6 +1888,7 @@ var panel = document.getElementById("eventsPanel");
 var list = document.getElementById("eventsList");
 if (!toggle || !panel || !list) return;
 toggle.addEventListener("click", function(){
+if (!list.children.length) return; /* 残りの大会が無い（注目大会のみ）ときは開かない */
 var open = panel.classList.toggle("open");
 list.hidden = !open;
 toggle.setAttribute("aria-expanded", open? "true": "false");
