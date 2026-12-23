@@ -778,6 +778,12 @@
         </div>
 
         <div class="field">
+          <label for="fDiscord">Discord ID<span class="opt">任意</span></label>
+          <input id="fDiscord" type="text" placeholder="例）discord_user" autocomplete="off" maxlength="40" />
+          <span class="hint">XのDMが使えない人は、Discord IDを書いておくとDiscordのDMでも連絡が取れます。</span>
+        </div>
+
+        <div class="field">
           <label for="fComment">コメント</label>
           <textarea id="fComment" placeholder="例）大会に向けて練習もしたいです。エンジョイ寄りでも歓迎！" maxlength="300"></textarea>
         </div>
@@ -801,7 +807,7 @@
 
         <button type="submit" class="submit-btn" id="submitBtn">この内容で募集する</button>
         <button type="button" class="ghost-btn" id="cancelEditBtn" hidden style="width:100%;justify-content:center;display:inline-flex;align-items:center">編集をキャンセル</button>
-        <button type="button" class="clear-saved-btn" id="clearSavedPost" hidden>保存した入力情報（Riot ID・X ID）を消去</button>
+        <button type="button" class="clear-saved-btn" id="clearSavedPost" hidden>保存した入力情報（Riot ID・X ID・Discord ID）を消去</button>
         <p class="form-note">個人情報（本名・住所・電話番号など）は書かないでください。</p>
       </form>
       <form id="memberForm" novalidate hidden>
@@ -861,6 +867,12 @@
         </div>
 
         <div class="field">
+          <label for="mDiscord">Discord ID<span class="opt">任意</span></label>
+          <input id="mDiscord" type="text" placeholder="例）discord_user" autocomplete="off" maxlength="40" />
+          <span class="hint">XのDMが使えない人は、Discord IDを書いておくとDiscordのDMでも連絡が取れます。</span>
+        </div>
+
+        <div class="field">
           <label for="mComment">コメント</label>
           <textarea id="mComment" placeholder="例）大会に出たいです！練習にも参加できます。" maxlength="300"></textarea>
         </div>
@@ -874,7 +886,7 @@
 
         <button type="submit" class="submit-btn" id="mSubmitBtn">この内容で登録する</button>
         <button type="button" class="ghost-btn" id="mCancelEditBtn" hidden style="width:100%;justify-content:center;display:inline-flex;align-items:center">編集をキャンセル</button>
-        <button type="button" class="clear-saved-btn" id="clearSavedMember" hidden>保存した入力情報（Riot ID・X ID）を消去</button>
+        <button type="button" class="clear-saved-btn" id="clearSavedMember" hidden>保存した入力情報（Riot ID・X ID・Discord ID）を消去</button>
         <p class="form-note">個人情報（本名・住所・電話番号など）は書かないでください。</p>
       </form>
       </section>
@@ -1056,6 +1068,7 @@
     <ul>
       <li>Riot ID</li>
       <li>X（旧 Twitter）アカウント（@ID）</li>
+      <li>Discord ID（任意で入力した場合）</li>
       <li>大会名、開催日、エントリー締切などの大会に関する情報</li>
       <li>選択したランク、ロール、ボイスチャットの可否、人数などの募集・登録条件</li>
       <li>コメント欄に記載された内容、初心者マークの有無など、フォームに入力された情報</li>
@@ -1087,7 +1100,7 @@
     <h4>5. ローカルストレージの利用について</h4>
     <p>本サービスでは、利用者ご自身が投稿した募集・登録を判別し、編集や削除をスムーズに行えるようにするため、ブラウザの localStorage を使用して、ご自身の投稿 ID などを端末内に保存します。また、通報済みの投稿を記録するためにも localStorage を使用します。</p>
     <p>これらの情報は利用者の端末内にのみ保存され、運営のサーバーへ送信されることはありません。ブラウザの設定から localStorage を削除すると、ご自身の投稿としての判別ができなくなり、編集・削除の際に削除用パスワードの入力が必要になります。</p>
-    <p>また、次回の入力を助けるため、投稿フォームに入力した Riot ID・X アカウントなども端末内に保存されます。この保存情報は、投稿フォームの送信ボタンの下にある「保存した入力情報（Riot ID・X ID）を消去」からいつでも消去できます。</p>
+    <p>また、次回の入力を助けるため、投稿フォームに入力した Riot ID・X アカウント・Discord IDなども端末内に保存されます。この保存情報は、投稿フォームの送信ボタンの下にある「保存した入力情報（Riot ID・X ID・Discord ID）を消去」からいつでも消去できます。</p>
     <p>本サービスでは、アクセス解析や広告配信を目的とした Cookie は使用していません。</p>
 
     <h4>6. 情報の削除について</h4>
@@ -1186,8 +1199,8 @@ var SUPABASE_URL = "https://dhecwovnqrggejzdvmzc.supabase.co";
 var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRoZWN3b3ZucXJnZ2VqemR2bXpjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MTAxODUsImV4cCI6MjExMjM4NjE4NX0.u2iAO9h6Nq9V7YIjn7zALpCggFFyRVS_dRrZj312tb4";
 var REST = SUPABASE_URL + "/rest/v1/tourney_posts";
 var MREST = SUPABASE_URL + "/rest/v1/tourney_members";
-var POST_COLS = "id,user_id,tourney_name,tourney_date,entry_deadline,riot_id,beginner,rank_tier,wanted_ranks,wanted_roles,current_count,wanted_count,vc,comment,x_handle,status,created_at,expires_at,report_count";
-var MEMBER_COLS = "id,user_id,tourney_name,riot_id,beginner,rank_tier,peak_rank,roles,vc,comment,x_handle,status,created_at,report_count";
+var POST_COLS = "id,user_id,tourney_name,tourney_date,entry_deadline,riot_id,beginner,rank_tier,wanted_ranks,wanted_roles,current_count,wanted_count,vc,comment,x_handle,discord_id,status,created_at,expires_at,report_count";
+var MEMBER_COLS = "id,user_id,tourney_name,riot_id,beginner,rank_tier,peak_rank,roles,vc,comment,x_handle,discord_id,status,created_at,report_count";
 var EREST = SUPABASE_URL + "/rest/v1/tourney_events";
 var RPC = SUPABASE_URL + "/rest/v1/rpc/";
 var tourneyEvents = [];
@@ -2135,6 +2148,7 @@ return '<article class="post' + (closed? " is-closed": "") + (isNewPost(p.id)? "
 '</div>' +
 '<div class="contact-sub">' +
 (handle? '<span class="x-handle-label" data-copy="@' + esc(handle) + '" title="タップでコピー">@' + esc(handle) + '</span>': "") +
+(p.discord_id? '<span class="x-handle-label" data-copy="' + esc(String(p.discord_id).trim()) + '" title="タップでコピー">Discord：' + esc(String(p.discord_id).trim()) + '</span>': "") +
 '<button type="button" class="share-btn" data-share="' + esc(shareText) + '">Xでシェア</button>' +
 '</div>' +
 '</div>' +
@@ -2180,6 +2194,7 @@ return '<article class="post' + (closed ? " is-closed" : "") + (isNewMember(m.id
 '</div>' +
 '<div class="contact-sub">' +
 (handle ? '<span class="x-handle-label" data-mcopy="@' + esc(handle) + '" title="タップでコピー">@' + esc(handle) + '</span>' : "") +
+(m.discord_id ? '<span class="x-handle-label" data-mcopy="' + esc(String(m.discord_id).trim()) + '" title="タップでコピー">Discord：' + esc(String(m.discord_id).trim()) + '</span>' : "") +
 '<button type="button" class="share-btn" data-mshare="' + esc(mShareText) + '">Xでシェア</button>' +
 '</div>' +
 '</div>' +
@@ -2291,7 +2306,7 @@ function loadPosts(){
 state.loading = true; state.error = false;
 errorBanner.classList.remove("show"); renderList();
 fetchBans();
-fetch(REST + "?select=id,user_id,tourney_name,tourney_date,entry_deadline,riot_id,beginner,rank_tier,wanted_ranks,wanted_roles,current_count,wanted_count,vc,comment,x_handle,status,created_at,expires_at,report_count&order=created_at.desc", { headers: headers()})
+fetch(REST + "?select=id,user_id,tourney_name,tourney_date,entry_deadline,riot_id,beginner,rank_tier,wanted_ranks,wanted_roles,current_count,wanted_count,vc,comment,x_handle,discord_id,status,created_at,expires_at,report_count&order=created_at.desc", { headers: headers()})
 .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json();})
 .then(function(data){ state.posts = Array.isArray(data)? data: []; state.loading = false; renderList(); renderSuggestions();})
 .catch(function(){ state.loading = false; state.error = true; errorBanner.classList.add("show"); renderList();});
@@ -2330,6 +2345,7 @@ var d = loadPostDraft(); if (!d) return;
 var el;
 el = document.getElementById("fRiot"); if (el && typeof d.riot_id === "string") el.value = d.riot_id;
 el = document.getElementById("fX"); if (el && typeof d.x_handle === "string") el.value = d.x_handle.replace(/^@+/, "");
+el = document.getElementById("fDiscord"); if (el && typeof d.discord_id === "string") el.value = d.discord_id;
 el = document.getElementById("fComment"); if (el && typeof d.comment === "string") el.value = d.comment;
 el = document.getElementById("fBeginner"); if (el) el.checked = !!d.beginner;
 if (d.rank_tier) setPostRank(d.rank_tier);
@@ -2389,6 +2405,7 @@ document.getElementById("fCurrent").value = String(cur);
 document.getElementById("fRemain").value = String(rem);
 if (p.vc) document.getElementById("fVc").value = p.vc;
 document.getElementById("fX").value = String(p.x_handle || "").replace(/^@+/, "");
+document.getElementById("fDiscord").value = p.discord_id || "";
 document.getElementById("fComment").value = p.comment || "";
 document.getElementById("fExpiry").value = "24h";
 document.getElementById("fieldPin").hidden = true;
@@ -2412,6 +2429,7 @@ if (submitting) return;
 var tourney = document.getElementById("fTourney").value.trim();
 var riot = document.getElementById("fRiot").value.trim();
 var handle = document.getElementById("fX").value.trim().replace(/^@+/, "").replace(/\s+/g, "");
+var discordId = document.getElementById("fDiscord").value.trim();
 var pin = document.getElementById("fPin").value.trim();
 var isEditingPost = editingPostId!== null && editingPostId!== undefined;
 var ok = true;
@@ -2445,6 +2463,7 @@ wanted_count: current + remainN,
 vc: document.getElementById("fVc").value,
 comment: document.getElementById("fComment").value.trim(),
 x_handle: handle,
+discord_id: discordId || null,
 expires_at: computeExpiry(document.getElementById("fExpiry").value)
 };
 if (!isEditingPost){ payload.pin = pin; payload.status = "open"; }
@@ -2456,6 +2475,7 @@ wanted_ranks: payload.wanted_ranks,
 wanted_roles: payload.wanted_roles,
 vc: payload.vc,
 x_handle: payload.x_handle,
+discord_id: payload.discord_id,
 comment: payload.comment,
 expiry: document.getElementById("fExpiry").value
 };
@@ -2622,7 +2642,7 @@ applyPostDraft();
     membersLoaded = true; mState.loading = true; mState.error = false;
     fetchBans();
     renderMembers();
-    fetch(MREST + "?select=id,user_id,tourney_name,riot_id,beginner,rank_tier,peak_rank,roles,vc,comment,x_handle,status,created_at,report_count&order=created_at.desc", { headers: headers() })
+    fetch(MREST + "?select=id,user_id,tourney_name,riot_id,beginner,rank_tier,peak_rank,roles,vc,comment,x_handle,discord_id,status,created_at,report_count&order=created_at.desc", { headers: headers() })
       .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
       .then(function(data){ mState.members = Array.isArray(data) ? data : []; mState.loading = false; renderMembers(); renderSuggestions(); })
       .catch(function(){ mState.loading = false; mState.error = true; renderMembers(); });
@@ -2655,6 +2675,7 @@ applyPostDraft();
     var el;
     el = document.getElementById("mRiot"); if (el && typeof d.riot_id === "string") el.value = d.riot_id;
     el = document.getElementById("mX"); if (el && typeof d.x_handle === "string") el.value = d.x_handle.replace(/^@+/, "");
+    el = document.getElementById("mDiscord"); if (el && typeof d.discord_id === "string") el.value = d.discord_id;
     el = document.getElementById("mComment"); if (el && typeof d.comment === "string") el.value = d.comment;
     el = document.getElementById("mBeginner"); if (el) el.checked = !!d.beginner;
     if (d.rank_tier && TIERS.indexOf(d.rank_tier) !== -1) mRankNow = d.rank_tier;
@@ -2678,7 +2699,7 @@ applyPostDraft();
   function clearSavedInfo(){
     confirmAction(
       "保存した入力情報を消去しますか？",
-      "この端末（ブラウザ）に保存された Riot ID・X アカウントなどの入力情報が消去され、次回から自動入力されなくなります。投稿済みの募集・登録は消えません。",
+      "この端末（ブラウザ）に保存された Riot ID・X アカウント・Discord IDなどの入力情報が消去され、次回から自動入力されなくなります。投稿済みの募集・登録は消えません。",
       "消去する", "confirm-danger",
       function(){
         try { localStorage.removeItem(POST_DRAFT_KEY); } catch(e){}
@@ -2686,10 +2707,12 @@ applyPostDraft();
         if (editingPostId === null || editingPostId === undefined){
           var r1 = document.getElementById("fRiot"); if (r1) r1.value = "";
           var x1 = document.getElementById("fX"); if (x1) x1.value = "";
+          var dc1 = document.getElementById("fDiscord"); if (dc1) dc1.value = "";
         }
         if (editingMemberId === null || editingMemberId === undefined){
           var r2 = document.getElementById("mRiot"); if (r2) r2.value = "";
           var x2 = document.getElementById("mX"); if (x2) x2.value = "";
+          var dc2 = document.getElementById("mDiscord"); if (dc2) dc2.value = "";
         }
         refreshClearSavedBtns();
         toast("保存した入力情報を消去しました");
@@ -2732,6 +2755,7 @@ applyPostDraft();
     renderMPicker();
     if (m.vc) document.getElementById("mVc").value = m.vc;
     document.getElementById("mX").value = String(m.x_handle || "").replace(/^@+/, "");
+    document.getElementById("mDiscord").value = m.discord_id || "";
     document.getElementById("mComment").value = m.comment || "";
     document.getElementById("fieldMPin").hidden = true;
     document.getElementById("formTitle").textContent = "個人登録を編集する";
@@ -2753,6 +2777,7 @@ applyPostDraft();
     if (mSubmitting) return;
     var riot = document.getElementById("mRiot").value.trim();
     var handle = document.getElementById("mX").value.trim().replace(/^@+/, "").replace(/\s+/g, "");
+    var mDiscordId = document.getElementById("mDiscord").value.trim();
     var pin = document.getElementById("mPin").value.trim();
     var isEditingMember = editingMemberId !== null && editingMemberId !== undefined;
     var ok = true;
@@ -2780,6 +2805,7 @@ applyPostDraft();
       roles: roles.length ? roles.join(", ") : "どこでも",
       vc: document.getElementById("mVc").value,
       x_handle: handle,
+      discord_id: mDiscordId || null,
       comment: document.getElementById("mComment").value.trim()
     };
     if (!isEditingMember){ payload.pin = pin; payload.status = "open"; }
@@ -2791,6 +2817,7 @@ applyPostDraft();
       roles: payload.roles,
       vc: payload.vc,
       x_handle: payload.x_handle,
+      discord_id: payload.discord_id,
       comment: payload.comment
     };
     mSubmitting = true; mSubmitBtn.disabled = true; mSubmitBtn.textContent = isEditingMember ? "保存しています…" : "登録しています…";
